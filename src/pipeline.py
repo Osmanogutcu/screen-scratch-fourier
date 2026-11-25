@@ -1,0 +1,173 @@
+"""Uctan uca cizik tespit hatti ve yapilandirmasi."""
+from dataclasses import dataclass, asdict, replace
+import time
+
+import numpy as np
+import cv2
+
+from src.preprocessor import homomorphic_filter
+from src.fourier_filter import (compute_fft, auto_detect_peaks, create_gaussian_notch_mask,
+                                iterative_notch, periodic_smooth_decomposition)
+from src.feature_enhancement import (DEFAULT_ANGLES, build_gabor_filter_bank, apply_gabor_bank,
+                                     directional_tophat, directional_line_opening, multiscale_ridge,
+                                     fuse_responses, local_response_normalize)
+from src.segmenter import segment_cracks, segment_hysteresis, refine_with_intensity, extract_skeleton
+
+
+@dataclass
+class PipelineConfig:
+    # Fourier
+    peak_method: str = "hybrid"
+    peak_threshold_ratio: float = 0.70   # "global" ve "hybrid" yontemleri
+    peak_k_sigma: float = 4.0            # "adaptive" ve "hybrid" yontemleri
+    peak_min_distance: int = 20
+    notch_d0: float = 4.0
+    notch_iterations: int = 3
+    notch_before_homomorphic: bool = True
+    use_psd: bool = True
+    psd_smooth_sigma: float = 8.0
+    homomorphic_pad: int = 32
+    # Iyilestirme: "legacy" | "gabor" | "ridge" | "hybrid"
+    enhancer: str = "hybrid"
+    gabor_angles: tuple = DEFAULT_ANGLES
+    gabor_scales: tuple = ((1.5, 5.0), (2.5, 8.0))
+    gabor_zero_mean: bool = True
+    line_length: int = 15
+    ridge_sigmas: tuple = (1.0, 1.5, 2.0, 3.0)
+    ridge_method: str = "sato"
+    response_norm_sigma: float = 32.0    # 0 = kapali
+    response_norm_c: float = 0.5
+    # Segmentasyon: "sauvola" | "hysteresis"
+    segmenter: str = "hysteresis"
+    low_k: float = 0.5
+    high_k: float = 1.4
+    min_length: float = 15.0
+    min_elongation: float = 3.0
+    refine: bool = True
+    refine_block: int = 15
+    refine_delta: float = 4.0
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+
+# Projenin ilk surumu (karsilastirma icin)
+LEGACY_CONFIG = PipelineConfig(
+    peak_method="global", notch_d0=8.0, notch_iterations=1, notch_before_homomorphic=False,
+    use_psd=False, homomorphic_pad=0, enhancer="legacy", gabor_angles=(0, 45, 90, 135),
+    gabor_scales=((3.0, 10.0),), gabor_zero_mean=False, line_length=9,
+    response_norm_sigma=0.0, segmenter="sauvola", refine=False,
+)
+
+PRESETS = {
+    "legacy": LEGACY_CONFIG,
+    "gabor": PipelineConfig(enhancer="gabor"),
+    "ridge": PipelineConfig(enhancer="ridge"),
+    "hybrid": PipelineConfig(enhancer="hybrid"),
+}
+
+
+def enhance(spatial_restored: np.ndarray, cfg: PipelineConfig) -> np.ndarray:
+    # Cizikler koyu; Gabor (psi=0) ve morfoloji parlak yapilara yanit verdigi icin ters cevrilir
+    inverted = cv2.bitwise_not(spatial_restored)
+
+    if cfg.enhancer == "legacy":
+        bank = build_gabor_filter_bank(cfg.gabor_angles, cfg.gabor_scales, ksize=21, zero_mean=False)
+        return directional_tophat(apply_gabor_bank(inverted, bank, clip_negative=False), length=cfg.line_length)
+
+    responses = []
+    if cfg.enhancer in ("gabor", "hybrid"):
+        bank = build_gabor_filter_bank(cfg.gabor_angles, cfg.gabor_scales, zero_mean=cfg.gabor_zero_mean)
+        gabor = apply_gabor_bank(inverted, bank)
+        responses.append(directional_line_opening(gabor, cfg.gabor_angles, cfg.line_length))
+    if cfg.enhancer in ("ridge", "hybrid"):
+        responses.append(multiscale_ridge(spatial_restored, cfg.ridge_sigmas, cfg.ridge_method, black_ridges=True))
+    if not responses:
+        raise ValueError(f"Bilinmeyen enhancer: {cfg.enhancer}")
+
+    resp = responses[0] if len(responses) == 1 else fuse_responses(*responses)
+    if cfg.response_norm_sigma > 0:
+        resp = local_response_normalize(resp, cfg.response_norm_sigma, cfg.response_norm_c)
+    return resp
+
+
+def segment(enhanced: np.ndarray, spatial_restored: np.ndarray, cfg: PipelineConfig) -> np.ndarray:
+    if cfg.segmenter == "sauvola":
+        mask = segment_cracks(enhanced, window_size=25, k=0.15)
+    elif cfg.segmenter == "hysteresis":
+        mask = segment_hysteresis(enhanced, cfg.low_k, cfg.high_k, cfg.min_length, cfg.min_elongation)
+    else:
+        raise ValueError(f"Bilinmeyen segmenter: {cfg.segmenter}")
+    if cfg.refine:
+        mask = refine_with_intensity(mask, spatial_restored, cfg.refine_block, cfg.refine_delta)
+    return mask
+
+
+def _fourier_clean(x_float: np.ndarray, cfg: PipelineConfig):
+    if cfg.use_psd:
+        p, s = periodic_smooth_decomposition(x_float)
+        if cfg.psd_smooth_sigma > 0:
+            s = cv2.GaussianBlur(s, (0, 0), cfg.psd_smooth_sigma, borderType=cv2.BORDER_REFLECT)
+    else:
+        p, s = x_float, 0.0
+
+    fshift, magnitude = compute_fft(p)
+    peak_kwargs = dict(threshold_ratio=cfg.peak_threshold_ratio, min_distance=cfg.peak_min_distance,
+                       method=cfg.peak_method, k_sigma=cfg.peak_k_sigma)
+    if cfg.notch_iterations > 1:
+        peaks, notch = iterative_notch(fshift, magnitude, cfg.notch_iterations, cfg.notch_d0, **peak_kwargs)
+    else:
+        peaks = auto_detect_peaks(magnitude, **peak_kwargs)
+        notch = create_gaussian_notch_mask(p.shape, peaks, d0=cfg.notch_d0)
+    cleaned = np.real(np.fft.ifft2(np.fft.ifftshift(fshift * notch))) + s
+    return cleaned, magnitude, peaks, notch
+
+
+def run_pipeline(raw_img: np.ndarray, cfg: PipelineConfig | None = None) -> dict:
+    """Tum hatti calistirir; ara ciktilari ve adim surelerini dondurur."""
+    cfg = cfg or PipelineConfig()
+    timings = {}
+    t0 = time.perf_counter()
+
+    if raw_img.ndim == 3:
+        raw_img = cv2.cvtColor(raw_img, cv2.COLOR_BGR2GRAY)
+
+    if cfg.notch_before_homomorphic:
+        t = time.perf_counter()
+        cleaned, magnitude, peaks, notch = _fourier_clean(raw_img.astype(np.float64), cfg)
+        notched = np.clip(cleaned, 0, 255).astype(np.uint8)
+        timings["fourier"] = time.perf_counter() - t
+
+        t = time.perf_counter()
+        homo = homomorphic_filter(notched, pad=cfg.homomorphic_pad)
+        restored = homo
+        timings["homomorphic"] = time.perf_counter() - t
+    else:
+        t = time.perf_counter()
+        homo = homomorphic_filter(raw_img, pad=cfg.homomorphic_pad)
+        timings["homomorphic"] = time.perf_counter() - t
+
+        t = time.perf_counter()
+        cleaned, magnitude, peaks, notch = _fourier_clean(homo.astype(np.float64), cfg)
+        restored = cv2.normalize(cleaned, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
+        notched = restored
+        timings["fourier"] = time.perf_counter() - t
+
+    t = time.perf_counter()
+    enhanced = enhance(restored, cfg)
+    timings["enhance"] = time.perf_counter() - t
+
+    t = time.perf_counter()
+    mask = segment(enhanced, restored, cfg)
+    skeleton = extract_skeleton(mask)
+    timings["segment"] = time.perf_counter() - t
+    timings["total"] = time.perf_counter() - t0
+
+    return {
+        "gray": raw_img, "notched": notched, "homomorphic": homo, "magnitude": magnitude,
+        "peaks": peaks, "notch_mask": notch, "restored": restored, "enhanced": enhanced,
+        "mask": mask, "skeleton": skeleton, "timings": timings,
+    }
+
+
+__all__ = ["PipelineConfig", "LEGACY_CONFIG", "PRESETS", "run_pipeline", "enhance", "segment", "replace"]
