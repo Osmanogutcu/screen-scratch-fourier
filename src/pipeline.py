@@ -1,10 +1,10 @@
-"""Uctan uca cizik tespit hatti ve yapilandirmasi."""
+"""Uctan uca cizik tespit hatti ve yapilandirmasi (saf NumPy)."""
 from dataclasses import dataclass, asdict, replace
 import time
 
 import numpy as np
-import cv2
 
+from src import npimg
 from src.preprocessor import homomorphic_filter
 from src.fourier_filter import (compute_fft, auto_detect_peaks, create_gaussian_notch_mask,
                                 iterative_notch, periodic_smooth_decomposition)
@@ -69,7 +69,7 @@ PRESETS = {
 
 def enhance(spatial_restored: np.ndarray, cfg: PipelineConfig) -> np.ndarray:
     # Cizikler koyu; Gabor (psi=0) ve morfoloji parlak yapilara yanit verdigi icin ters cevrilir
-    inverted = cv2.bitwise_not(spatial_restored)
+    inverted = (255 - spatial_restored).astype(np.uint8)
 
     if cfg.enhancer == "legacy":
         bank = build_gabor_filter_bank(cfg.gabor_angles, cfg.gabor_scales, ksize=21, zero_mean=False)
@@ -91,11 +91,12 @@ def enhance(spatial_restored: np.ndarray, cfg: PipelineConfig) -> np.ndarray:
     return resp
 
 
-def segment(enhanced: np.ndarray, spatial_restored: np.ndarray, cfg: PipelineConfig) -> np.ndarray:
+def segment(enhanced: np.ndarray, spatial_restored: np.ndarray, cfg: PipelineConfig,
+            trace: dict | None = None) -> np.ndarray:
     if cfg.segmenter == "sauvola":
-        mask = segment_cracks(enhanced, window_size=25, k=0.15)
+        mask = segment_cracks(enhanced, window_size=25, k=0.15, trace=trace)
     elif cfg.segmenter == "hysteresis":
-        mask = segment_hysteresis(enhanced, cfg.low_k, cfg.high_k, cfg.min_length, cfg.min_elongation)
+        mask = segment_hysteresis(enhanced, cfg.low_k, cfg.high_k, cfg.min_length, cfg.min_elongation, trace=trace)
     else:
         raise ValueError(f"Bilinmeyen segmenter: {cfg.segmenter}")
     if cfg.refine:
@@ -107,7 +108,7 @@ def _fourier_clean(x_float: np.ndarray, cfg: PipelineConfig):
     if cfg.use_psd:
         p, s = periodic_smooth_decomposition(x_float)
         if cfg.psd_smooth_sigma > 0:
-            s = cv2.GaussianBlur(s, (0, 0), cfg.psd_smooth_sigma, borderType=cv2.BORDER_REFLECT)
+            s = npimg.gaussian_blur(s, cfg.psd_smooth_sigma, mode="symmetric")
     else:
         p, s = x_float, 0.0
 
@@ -124,13 +125,13 @@ def _fourier_clean(x_float: np.ndarray, cfg: PipelineConfig):
 
 
 def run_pipeline(raw_img: np.ndarray, cfg: PipelineConfig | None = None) -> dict:
-    """Tum hatti calistirir; ara ciktilari ve adim surelerini dondurur."""
+    """Tum hatti calistirir; ara ciktilari, hesap izini ve adim surelerini dondurur."""
     cfg = cfg or PipelineConfig()
     timings = {}
     t0 = time.perf_counter()
 
     if raw_img.ndim == 3:
-        raw_img = cv2.cvtColor(raw_img, cv2.COLOR_BGR2GRAY)
+        raw_img = npimg.rgb_to_gray(raw_img)
 
     if cfg.notch_before_homomorphic:
         t = time.perf_counter()
@@ -149,7 +150,7 @@ def run_pipeline(raw_img: np.ndarray, cfg: PipelineConfig | None = None) -> dict
 
         t = time.perf_counter()
         cleaned, magnitude, peaks, notch = _fourier_clean(homo.astype(np.float64), cfg)
-        restored = cv2.normalize(cleaned, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
+        restored = npimg.normalize_minmax(cleaned)
         notched = restored
         timings["fourier"] = time.perf_counter() - t
 
@@ -157,16 +158,30 @@ def run_pipeline(raw_img: np.ndarray, cfg: PipelineConfig | None = None) -> dict
     enhanced = enhance(restored, cfg)
     timings["enhance"] = time.perf_counter() - t
 
+    seg_trace: dict = {}
     t = time.perf_counter()
-    mask = segment(enhanced, restored, cfg)
+    mask = segment(enhanced, restored, cfg, trace=seg_trace)
     skeleton = extract_skeleton(mask)
     timings["segment"] = time.perf_counter() - t
     timings["total"] = time.perf_counter() - t0
 
+    trace = {
+        "peaks": [[int(r), int(c)] for r, c in peaks],
+        "n_peaks": len(peaks),
+        "notch_d0": float(cfg.notch_d0),
+        "otsu": seg_trace.get("otsu"),
+        "low_thr": seg_trace.get("low_thr"),
+        "high_thr": seg_trace.get("high_thr"),
+        "n_components_before": seg_trace.get("n_components_before"),
+        "n_components_after_shape_filter": seg_trace.get("n_components_after_shape_filter"),
+        "refine_delta": float(cfg.refine_delta) if cfg.refine else None,
+        "timings": {k: round(float(v), 4) for k, v in timings.items()},
+    }
+
     return {
         "gray": raw_img, "notched": notched, "homomorphic": homo, "magnitude": magnitude,
         "peaks": peaks, "notch_mask": notch, "restored": restored, "enhanced": enhanced,
-        "mask": mask, "skeleton": skeleton, "timings": timings,
+        "mask": mask, "skeleton": skeleton, "timings": timings, "trace": trace,
     }
 
 

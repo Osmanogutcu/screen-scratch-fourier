@@ -2,29 +2,17 @@ import argparse
 import json
 import os
 
-import cv2
 import numpy as np
+from PIL import Image
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
+from src import npimg
 from src.synthetic import generate_screen_sample
 from src.pipeline import PRESETS, run_pipeline
 from src.evaluator import compute_academic_metrics, compute_tolerance_metrics, analyze_damage
-
-
-def error_overlay(gray: np.ndarray, pred: np.ndarray, gt: np.ndarray | None) -> np.ndarray:
-    """RGB overlay. GT varsa: yesil=TP, kirmizi=FP, mavi=FN; yoksa tespitler kirmizi."""
-    rgb = cv2.cvtColor(gray, cv2.COLOR_GRAY2RGB)
-    p = pred > 0
-    if gt is None:
-        rgb[p] = (255, 0, 0)
-        return rgb
-    g = gt > 0
-    rgb[p & g] = (0, 220, 0)
-    rgb[p & ~g] = (255, 0, 0)
-    rgb[~p & g] = (0, 120, 255)
-    return rgb
+from src.visualize import error_overlay
 
 
 def save_panel(out: dict, gt, metrics: dict, path: str, preset: str, notch_first: bool = True):
@@ -62,8 +50,14 @@ def save_panel(out: dict, gt, metrics: dict, path: str, preset: str, notch_first
     plt.close(fig)
 
 
+def _load_gray(path: str) -> np.ndarray:
+    if not os.path.exists(path):
+        raise SystemExit(f"Goruntu okunamadi: {path}")
+    return npimg.rgb_to_gray(np.asarray(Image.open(path).convert("RGB")))
+
+
 def main():
-    ap = argparse.ArgumentParser(description="FFT tabanli ekran cizigi tespiti")
+    ap = argparse.ArgumentParser(description="FFT tabanli ekran cizigi tespiti (saf NumPy)")
     ap.add_argument("--image", help="Analiz edilecek goruntu (verilmezse sentetik numune uretilir)")
     ap.add_argument("--gt", help="Opsiyonel Ground Truth maskesi")
     ap.add_argument("--seed", type=int, default=42, help="Sentetik numune tohumu")
@@ -77,21 +71,22 @@ def main():
 
     if args.image:
         print(f"[1/4] Goruntu yukleniyor: {args.image}")
-        raw_img = cv2.imread(args.image, cv2.IMREAD_GRAYSCALE)
-        if raw_img is None:
-            raise SystemExit(f"Goruntu okunamadi: {args.image}")
-        gt_mask = cv2.imread(args.gt, cv2.IMREAD_GRAYSCALE) if args.gt else None
+        raw_img = _load_gray(args.image)
+        gt_mask = _load_gray(args.gt) if args.gt else None
     else:
         print(f"[1/4] Sentetik numune uretiliyor (seed={args.seed}, izgara acisi={args.grid_angle})...")
         raw_img, gt_mask, meta = generate_screen_sample(seed=args.seed, grid_angle=args.grid_angle)
-        cv2.imwrite("data/raw/sample_screen.png", raw_img)
-        cv2.imwrite("data/raw/ground_truth.png", gt_mask)
+        Image.fromarray(raw_img).save("data/raw/sample_screen.png")
+        Image.fromarray(gt_mask).save("data/raw/ground_truth.png")
         print(f"      {meta}")
 
     print(f"[2/4] Pipeline calisiyor (preset={args.preset})...")
     cfg = PRESETS[args.preset]
     out = run_pipeline(raw_img, cfg)
-    print(f"      Tespit edilen periyodik tepe sayisi: {len(out['peaks'])}")
+    tr = out["trace"]
+    print(f"      Hesap izi: tepe={tr['n_peaks']}, d0={tr['notch_d0']}, "
+          f"otsu={tr['otsu']}, low/high={tr['low_thr']}/{tr['high_thr']}, "
+          f"bilesen={tr['n_components_before']}->{tr['n_components_after_shape_filter']}")
     print("      Sureler: " + ", ".join(f"{k}={v*1000:.0f}ms" for k, v in out["timings"].items()))
 
     print("[3/4] Metrikler hesaplaniyor...")
@@ -114,10 +109,10 @@ def main():
     print("[4/4] Ciktilar kaydediliyor...")
     panel_path = os.path.join(args.out, "detayli_analiz_paneli.png")
     save_panel(out, gt_mask, metrics, panel_path, args.preset, notch_first=cfg.notch_before_homomorphic)
-    cv2.imwrite(os.path.join(args.out, "pred_mask.png"), out["mask"])
+    Image.fromarray(out["mask"]).save(os.path.join(args.out, "pred_mask.png"))
     with open(os.path.join(args.out, "report.json"), "w", encoding="utf-8") as f:
         json.dump({"preset": args.preset, "config": cfg.to_dict(), "metrics": metrics,
-                   "damage": damage, "timings_s": out["timings"]}, f, indent=2, ensure_ascii=False)
+                   "damage": damage, "trace": tr, "timings_s": out["timings"]}, f, indent=2, ensure_ascii=False)
     print(f"Analiz paneli: {panel_path}")
 
 

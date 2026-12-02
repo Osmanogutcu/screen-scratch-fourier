@@ -1,5 +1,5 @@
 import numpy as np
-import cv2
+from src import npimg
 
 
 def _prf(tp_p: float, n_pred: float, tp_g: float, n_gt: float) -> tuple:
@@ -32,18 +32,17 @@ def compute_tolerance_metrics(prediction_mask: np.ndarray, ground_truth_mask: np
 
     Tahmin pikseli, en yakin GT pikseline <= tol uzaklikta ise dogru sayilir (precision);
     GT pikseli, en yakin tahmin pikseline <= tol uzaklikta ise yakalanmis sayilir (recall).
-    1-2 px'lik etiket kaymalarini cezalandirmaz.
+    Uzaklik testi, yari capi `tol` olan disk yapi elemaniyla genlesme (dilate) uzerinden yapilir.
     """
-    pred = (prediction_mask > 0).astype(np.uint8)
-    gt = (ground_truth_mask > 0).astype(np.uint8)
-    n_pred, n_gt = pred.sum(), gt.sum()
+    pred = prediction_mask > 0
+    gt = ground_truth_mask > 0
+    n_pred, n_gt = int(pred.sum()), int(gt.sum())
     if n_pred == 0 or n_gt == 0:
         return {"Tol_Precision": 0.0, "Tol_Recall": 0.0, "Tol_F1": 0.0}
 
-    dist_to_gt = cv2.distanceTransform(1 - gt, cv2.DIST_L2, 3)
-    dist_to_pred = cv2.distanceTransform(1 - pred, cv2.DIST_L2, 3)
-    tp_p = np.count_nonzero((dist_to_gt <= tol) & (pred > 0))
-    tp_g = np.count_nonzero((dist_to_pred <= tol) & (gt > 0))
+    se = npimg.disk_se(tol)
+    tp_p = int(np.logical_and(pred, npimg.dilate(gt, se)).sum())
+    tp_g = int(np.logical_and(gt, npimg.dilate(pred, se)).sum())
     precision, recall, f1 = _prf(tp_p, n_pred, tp_g, n_gt)
     return {
         "Tol_Precision": round(float(precision), 4),
@@ -54,17 +53,16 @@ def compute_tolerance_metrics(prediction_mask: np.ndarray, ground_truth_mask: np
 
 def analyze_damage(binary_mask: np.ndarray, skeleton_mask: np.ndarray) -> dict:
     total_pixels = binary_mask.shape[0] * binary_mask.shape[1]
-    defect_pixels = np.count_nonzero(binary_mask)
-    scratch_length_pixels = np.count_nonzero(skeleton_mask)
+    defect_pixels = int(np.count_nonzero(binary_mask))
+    scratch_length_pixels = int(np.count_nonzero(skeleton_mask))
 
-    num_labels, _, _, _ = cv2.connectedComponentsWithStats((binary_mask > 0).astype(np.uint8), connectivity=8)
-    scratch_count = max(0, num_labels - 1)
+    _, scratch_count = npimg.connected_components(binary_mask > 0, connectivity=8)
     mean_width = defect_pixels / scratch_length_pixels if scratch_length_pixels else 0.0
 
     return {
         "Damage_Percentage": round((defect_pixels / total_pixels) * 100.0, 4),
-        "Total_Defect_Pixels": int(defect_pixels),
-        "Total_Scratch_Length_px": int(scratch_length_pixels),
+        "Total_Defect_Pixels": defect_pixels,
+        "Total_Scratch_Length_px": scratch_length_pixels,
         "Mean_Scratch_Width_px": round(float(mean_width), 2),
         "Independent_Scratch_Count": int(scratch_count),
     }

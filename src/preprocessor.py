@@ -1,5 +1,5 @@
 import numpy as np
-import cv2
+from src import npimg
 
 
 def homomorphic_filter(image: np.ndarray, gamma_l: float = 0.5, gamma_h: float = 1.5, c: float = 1.0,
@@ -11,7 +11,7 @@ def homomorphic_filter(image: np.ndarray, gamma_l: float = 0.5, gamma_h: float =
     """
     img_float = np.float64(image) + 1.0
     if pad > 0:
-        img_float = cv2.copyMakeBorder(img_float, pad, pad, pad, pad, cv2.BORDER_REFLECT_101)
+        img_float = npimg.pad(img_float, pad, mode="reflect")
     img_log = np.log(img_float)
 
     rows, cols = img_log.shape
@@ -27,4 +27,4 @@ def homomorphic_filter(image: np.ndarray, gamma_l: float = 0.5, gamma_h: float =
     if pad > 0:
         img_exp = img_exp[pad:-pad, pad:-pad]
 
-    return cv2.normalize(img_exp, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
+    return npimg.normalize_minmax(img_exp)

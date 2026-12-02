@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Ekran Çizik Analizi</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="/icons/icon-192.png" alt="Logo" class="logo" />
+      <div>
+        <h1>Ekran Çizik Analizi</h1>
+        <p class="subtitle">Saf NumPy &middot; Fourier Izgara Bastırma &middot; Şeffaf Hesaplama</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card controls">
+      <div class="control-row">
+        <label class="file-btn" for="fileInput">
+          <span>Fotoğraf çek / yükle</span>
+          <input id="fileInput" type="file" accept="image/*" capture="environment" />
+        </label>
+
+        <div class="field">
+          <label for="presetSelect">Yöntem</label>
+          <select id="presetSelect">
+            <option value="hybrid" selected>hybrid (Gabor + Sato)</option>
+            <option value="gabor">gabor (hızlı)</option>
+            <option value="ridge">ridge (Sato)</option>
+            <option value="legacy">legacy (ilk sürüm)</option>
+          </select>
+        </div>
+
+        <button id="analyzeBtn" class="btn primary" disabled>Analiz et</button>
+      </div>
+
+      <div class="divider"><span>veya sentetik test</span></div>
+
+      <div class="control-row">
+        <div class="field">
+          <label for="angleSelect">Izgara açısı</label>
+          <select id="angleSelect">
+            <option value="0" selected>0° (düz)</option>
+            <option value="12">12°</option>
+            <option value="30">30°</option>
+            <option value="45">45°</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="seedInput">Tohum (seed)</label>
+          <input id="seedInput" type="number" value="42" min="0" max="99999" />
+        </div>
+
+        <button id="demoBtn" class="btn secondary">Demo numune</button>
+      </div>
+
+      <div id="previewBox" class="preview hidden">
+        <img id="previewImg" alt="Seçilen görüntü önizlemesi" />
+        <span id="previewName"></span>
+      </div>
+
+      <div id="statusBar" class="status hidden" role="status"></div>
+    </section>
+
+    <section id="resultsSection" class="hidden">
+      <div class="card">
+        <h2>Özet Metrikler</h2>
+        <div id="metricsGrid" class="metrics-grid"></div>
+      </div>
+
+      <div class="card">
+        <h2>Hesaplama Adımları</h2>
+        <p class="hint">Herhangi bir görsele tıklayarak tam boyutta inceleyebilirsiniz.</p>
+        <div id="stepsGrid" class="steps-grid"></div>
+      </div>
+
+      <details class="card trace-box">
+        <summary>Sayısal İz (şeffaf ara değerler ve süreler)</summary>
+        <div id="traceContent" class="trace-content"></div>
+      </details>
+    </section>
+  </main>
+
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-inner">
+      <button id="modalClose" class="modal-close" aria-label="Kapat">&times;</button>
+      <img id="modalImg" alt="Büyütülmüş adım görseli" />
+      <p id="modalCaption"></p>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

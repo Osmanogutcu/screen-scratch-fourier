@@ -1,4 +1,4 @@
-"""Gercekci sentetik ekran cizigi numunesi ureteci.
+"""Gercekci sentetik ekran cizigi numunesi ureteci (saf NumPy).
 
 Uretilen numunede su bozucu etkiler bulunur:
   * Piksel izgarasi (istege bagli acili) -> FFT'de periyodik tepeler
@@ -8,7 +8,7 @@ Uretilen numunede su bozucu etkiler bulunur:
 Cizikler kubik Bezier egrileri olarak, degisken kalinlik ve kontrastla cizilir.
 """
 import numpy as np
-import cv2
+from src import npimg
 
 
 def _bezier_curve(rng: np.random.Generator, size: int, margin: int = 30,
@@ -41,9 +41,9 @@ def _draw_scratch(depth: np.ndarray, gt: np.ndarray, pts: np.ndarray,
 
     ipts = np.round(pts).astype(int)
     for i in range(n - 1):
-        p, q = tuple(int(v) for v in ipts[i]), tuple(int(v) for v in ipts[i + 1])
-        cv2.line(layer, p, q, int(contrast[i]), int(thick[i]), lineType=cv2.LINE_AA)
-        cv2.line(gt, p, q, 255, int(thick[i]), lineType=cv2.LINE_8)
+        p, q = (int(ipts[i, 0]), int(ipts[i, 1])), (int(ipts[i + 1, 0]), int(ipts[i + 1, 1]))
+        npimg.draw_line(layer, p, q, int(contrast[i]), int(thick[i]), antialias=True)
+        npimg.draw_line(gt, p, q, 255, int(thick[i]), antialias=False)
 
     np.maximum(depth, layer, out=depth)
 
@@ -92,7 +92,7 @@ def generate_screen_sample(size: int = 512, grid_step: float = 16.0, grid_angle:
     if moire:
         f = rng.uniform(1 / 40, 1 / 20)
         a = rng.uniform(0, np.pi)
-        moire_freq = (f * np.cos(a), f * np.sin(a))
+        moire_freq = (float(f * np.cos(a)), float(f * np.sin(a)))
         base += rng.uniform(6, 12) * np.sin(2 * np.pi * (x * moire_freq[0] + y * moire_freq[1]))
 
     # Cizikler
@@ -105,7 +105,7 @@ def generate_screen_sample(size: int = 512, grid_step: float = 16.0, grid_angle:
     sample = base - depth.astype(np.float32)
 
     if blur_sigma > 0:
-        sample = cv2.GaussianBlur(sample, (0, 0), blur_sigma)
+        sample = npimg.gaussian_blur(sample, blur_sigma, mode="symmetric").astype(np.float32)
 
     if noise_sigma is None:
         noise_sigma = float(rng.uniform(2, 6))
@@ -129,9 +129,9 @@ def generate_legacy_sample(size: int = 512, grid_step: int = 16, seed: int | Non
     base[:, ::grid_step] -= 45
 
     gt_mask = np.zeros((size, size), dtype=np.uint8)
-    cv2.line(gt_mask, (80, 120), (360, 240), 255, 2)
-    cv2.line(gt_mask, (210, 400), (430, 370), 255, 2)
-    cv2.line(gt_mask, (150, 250), (190, 380), 255, 1)
+    npimg.draw_line(gt_mask, (80, 120), (360, 240), 255, 2)
+    npimg.draw_line(gt_mask, (210, 400), (430, 370), 255, 2)
+    npimg.draw_line(gt_mask, (150, 250), (190, 380), 255, 1)
 
     sample = np.where(gt_mask > 0, base - 90, base)
     noisy = np.clip(sample + rng.normal(0, 3, (size, size)), 0, 255).astype(np.uint8)
