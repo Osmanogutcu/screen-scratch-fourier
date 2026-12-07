@@ -20,6 +20,14 @@ STATIC_DIR = Path(__file__).resolve().parent / "static"
 app = FastAPI(title="Ekran Cizik Analizi", version="1.0.0")
 
 
+@app.middleware("http")
+async def _no_stale_cache(request, call_next):
+    resp = await call_next(request)
+    if not request.url.path.startswith("/api/"):
+        resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
+
 def _to_png_data_url(arr: np.ndarray) -> str:
     img = Image.fromarray(arr.astype(np.uint8))
     buf = io.BytesIO()
