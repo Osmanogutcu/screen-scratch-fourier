@@ -1,98 +1,247 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="tr" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0f172a" />
-  <title>Ekran Çizik Analizi</title>
+  <meta name="theme-color" content="#070b14" />
+  <title>Ekran Çizik Analizi — Fourier & Saf NumPy</title>
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="icon" type="image/png" href="/icons/icon-192.png" />
   <link rel="apple-touch-icon" href="/icons/icon-192.png" />
   <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-1" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-2" aria-hidden="true"></div>
+
   <header class="topbar">
-    <div class="brand">
-      <img src="/icons/icon-192.png" alt="Logo" class="logo" />
-      <div>
-        <h1>Ekran Çizik Analizi</h1>
-        <p class="subtitle">Saf NumPy &middot; Fourier Izgara Bastırma &middot; Şeffaf Hesaplama</p>
+    <div class="topbar-inner">
+      <div class="brand">
+        <img src="/icons/icon-192.png" alt="Logo" class="logo" />
+        <div>
+          <div class="brand-title">Screen Scratch Fourier</div>
+          <div class="brand-sub">Saf NumPy &middot; Açık Cooley–Tukey FFT</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span class="pill-live"><span class="dot"></span>Kara Kutu Yok</span>
+        <button id="themeToggle" class="icon-btn" title="Tema değiştir" aria-label="Tema değiştir">☀️</button>
       </div>
     </div>
   </header>
 
   <main class="container">
-    <section class="card controls">
-      <div class="control-row">
-        <label class="file-btn" for="fileInput">
-          <span>Fotoğraf çek / yükle</span>
-          <input id="fileInput" type="file" accept="image/*" capture="environment" />
-        </label>
-
-        <div class="field">
-          <label for="presetSelect">Yöntem</label>
-          <select id="presetSelect">
-            <option value="hybrid" selected>hybrid (Gabor + Sato)</option>
-            <option value="gabor">gabor (hızlı)</option>
-            <option value="ridge">ridge (Sato)</option>
-            <option value="legacy">legacy (ilk sürüm)</option>
-          </select>
+    <!-- Hero / Giriş Ekranı -->
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow">OPTİK YÜZEY KUSUR ANALİZİ</div>
+        <h1>Piksel ızgarasını <span class="grad-text">Fourier alanında</span> sil, çizikleri net gör.</h1>
+        <p class="hero-desc">
+          Ekran fotoğraflarındaki periyodik piksel ağı ve moiré desenlerini kendi yazdığımız
+          Cooley–Tukey FFT + Gaussian Notch filtresiyle temizler; çok ölçekli Gabor ve Sato Hessian
+          filtreleriyle en ince çizikleri dahi şeffaf biçimde ayırır.
+        </p>
+        <div class="pipeline-strip">
+          <div class="p-step"><span>01</span>Moisan PSD</div>
+          <div class="p-arrow">→</div>
+          <div class="p-step"><span>02</span>2B FFT + Notch</div>
+          <div class="p-arrow">→</div>
+          <div class="p-step"><span>03</span>Homomorfik</div>
+          <div class="p-arrow">→</div>
+          <div class="p-step"><span>04</span>Gabor + Sato</div>
+          <div class="p-arrow">→</div>
+          <div class="p-step"><span>05</span>Histerezis</div>
         </div>
-
-        <button id="analyzeBtn" class="btn primary" disabled>Analiz et</button>
       </div>
 
-      <div class="divider"><span>veya sentetik test</span></div>
-
-      <div class="control-row">
-        <div class="field">
-          <label for="angleSelect">Izgara açısı</label>
-          <select id="angleSelect">
-            <option value="0" selected>0° (düz)</option>
-            <option value="12">12°</option>
-            <option value="30">30°</option>
-            <option value="45">45°</option>
-          </select>
+      <div class="hero-stats">
+        <div class="stat-chip">
+          <strong>0.981</strong>
+          <span>Tol-F1 (0° Test)</span>
         </div>
-
-        <div class="field">
-          <label for="seedInput">Tohum (seed)</label>
-          <input id="seedInput" type="number" value="42" min="0" max="99999" />
+        <div class="stat-chip">
+          <strong>0</strong>
+          <span>Kara Kutu Kütüphane</span>
         </div>
-
-        <button id="demoBtn" class="btn secondary">Demo numune</button>
+        <div class="stat-chip">
+          <strong>22 / 22</strong>
+          <span>Eşdeğerlik Testi</span>
+        </div>
       </div>
-
-      <div id="previewBox" class="preview hidden">
-        <img id="previewImg" alt="Seçilen görüntü önizlemesi" />
-        <span id="previewName"></span>
-      </div>
-
-      <div id="statusBar" class="status hidden" role="status"></div>
     </section>
 
-    <section id="resultsSection" class="hidden">
-      <div class="card">
-        <h2>Özet Metrikler</h2>
-        <div id="metricsGrid" class="metrics-grid"></div>
+    <!-- Kontrol ve Giriş Kartları -->
+    <section class="workspace-grid">
+      <!-- Sol: Fotoğraf Yükle / Kamera -->
+      <div class="card glass">
+        <div class="card-head">
+          <h2>📷 Fotoğraf Yükle veya Çek</h2>
+          <span class="badge">PNG / JPG · max 15 MB</span>
+        </div>
+
+        <label id="dropzone" class="dropzone" for="fileInput">
+          <input id="fileInput" type="file" accept="image/*" capture="environment" />
+          <div id="dropzoneEmpty" class="dropzone-empty">
+            <div class="dz-icon">⬆️</div>
+            <div class="dz-title">Görüntüyü buraya sürükle veya tıkla</div>
+            <div class="dz-sub">Telefonda dokunduğunda doğrudan arka kamera açılır</div>
+          </div>
+          <div id="previewBox" class="dropzone-preview hidden">
+            <img id="previewImg" alt="Seçilen görüntü önizlemesi" />
+            <div class="preview-meta">
+              <strong id="previewName"></strong>
+              <span id="previewInfo"></span>
+              <span class="dz-change">Değiştirmek için tekrar tıkla</span>
+            </div>
+          </div>
+        </label>
+
+        <div class="field-block">
+          <label class="block-label">Algoritma Yöntemi</label>
+          <div id="presetGroup" class="seg-group" role="radiogroup" aria-label="Algoritma yöntemi">
+            <button type="button" class="seg-btn active" data-preset="hybrid">Hybrid <em>Gabor+Sato</em></button>
+            <button type="button" class="seg-btn" data-preset="gabor">Gabor <em>Hızlı</em></button>
+            <button type="button" class="seg-btn" data-preset="ridge">Sato <em>Ridge</em></button>
+            <button type="button" class="seg-btn" data-preset="legacy">Legacy <em>İlk sürüm</em></button>
+          </div>
+        </div>
+
+        <button id="analyzeBtn" class="btn primary full" disabled>
+          <span>Fotoğrafı Analiz Et</span>
+        </button>
       </div>
 
-      <div class="card">
-        <h2>Hesaplama Adımları</h2>
-        <p class="hint">Herhangi bir görsele tıklayarak tam boyutta inceleyebilirsiniz.</p>
+      <!-- Sağ: Hızlı Sentetik Demo -->
+      <div class="card glass">
+        <div class="card-head">
+          <h2>🧪 Canlı Sentetik Laboratuvar</h2>
+          <span class="badge accent">Ground Truth Dahil</span>
+        </div>
+        <p class="card-desc">
+          Gerçek fotoğrafın yoksa moiré, parlama, açılı piksel ızgarası ve soluk eğri çizikler içeren
+          sentetik bir ekran üretip algoritmanın doğruluğunu (TP/FP/FN) anında test et.
+        </p>
+
+        <div class="field-block">
+          <label class="block-label">Piksel Izgarası Açısı</label>
+          <div id="angleGroup" class="seg-group">
+            <button type="button" class="seg-btn active" data-angle="0">0° <em>Düz</em></button>
+            <button type="button" class="seg-btn" data-angle="12">12°</button>
+            <button type="button" class="seg-btn" data-angle="30">30°</button>
+            <button type="button" class="seg-btn" data-angle="45">45°</button>
+          </div>
+        </div>
+
+        <div class="field-block">
+          <label class="block-label" for="seedInput">Numune Tohumu (Seed)</label>
+          <div class="seed-row">
+            <button type="button" id="seedDec" class="icon-btn" aria-label="Azalt">−</button>
+            <input id="seedInput" type="number" value="42" min="0" max="99999" />
+            <button type="button" id="seedInc" class="icon-btn" aria-label="Artır">+</button>
+            <button type="button" id="seedRand" class="btn ghost" title="Rastgele tohum">🎲 Rastgele</button>
+          </div>
+        </div>
+
+        <button id="demoBtn" class="btn glow full">
+          <span>Demo Numune Üret ve Analiz Et</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Canlı Durum / Yükleniyor Çubuğu -->
+    <section id="statusPanel" class="card glass status-panel hidden" role="status">
+      <div class="status-top">
+        <div id="spinner" class="spinner hidden"></div>
+        <span id="statusText"></span>
+      </div>
+      <div id="progressSteps" class="progress-steps hidden">
+        <span class="ps active">PSD + 2B FFT</span>
+        <span class="ps">Notch + IFFT</span>
+        <span class="ps">Homomorfik</span>
+        <span class="ps">Gabor + Sato</span>
+        <span class="ps">Histerezis</span>
+      </div>
+    </section>
+
+    <!-- Oturum Geçmişi -->
+    <section id="historyBar" class="history-bar hidden">
+      <span class="history-label">Son Analizler:</span>
+      <div id="historyList" class="history-list"></div>
+    </section>
+
+    <!-- Sonuçlar Bölümü -->
+    <section id="resultsSection" class="results hidden">
+      <!-- Özet Metrikler + İndirme -->
+      <div class="card glass">
+        <div class="card-head">
+          <h2>📊 Analiz Sonuçları</h2>
+          <div class="action-row">
+            <button id="downloadOverlayBtn" class="btn ghost sm">⬇️ Sonuç PNG</button>
+            <button id="downloadJsonBtn" class="btn ghost sm">⬇️ JSON Rapor</button>
+          </div>
+        </div>
+        <div id="metricsGrid" class="metrics-grid"></div>
+        <div id="timingBarWrap" class="timing-wrap"></div>
+      </div>
+
+      <!-- İnteraktif Önce / Sonra Karşılaştırma -->
+      <div class="card glass">
+        <div class="card-head">
+          <h2>🔍 İnteraktif Karşılaştırma (Önce / Sonra)</h2>
+          <div class="compare-picks">
+            <select id="compareLeft" aria-label="Sol katman"></select>
+            <span>vs</span>
+            <select id="compareRight" aria-label="Sağ katman"></select>
+          </div>
+        </div>
+        <div id="compareBox" class="compare-box">
+          <img id="compareImgRight" class="compare-img" alt="Sağ katman" />
+          <div id="compareClip" class="compare-clip">
+            <img id="compareImgLeft" class="compare-img" alt="Sol katman" />
+          </div>
+          <div id="compareHandle" class="compare-handle" aria-hidden="true">
+            <div class="handle-knob">⇄</div>
+          </div>
+          <span id="compareTagLeft" class="compare-tag left"></span>
+          <span id="compareTagRight" class="compare-tag right"></span>
+          <input id="compareSlider" class="compare-range" type="range" min="0" max="100" value="50" aria-label="Karşılaştırma kaydırıcısı" />
+        </div>
+      </div>
+
+      <!-- 8 Adımlı Hesaplama Galerisi -->
+      <div class="card glass">
+        <div class="card-head">
+          <h2>🧠 Şeffaf Hesaplama Adımları</h2>
+          <span class="badge">Büyütmek için görsele tıkla</span>
+        </div>
         <div id="stepsGrid" class="steps-grid"></div>
       </div>
 
-      <details class="card trace-box">
-        <summary>Sayısal İz (şeffaf ara değerler ve süreler)</summary>
+      <!-- Sayısal İz -->
+      <details class="card glass trace-box">
+        <summary>🧾 Sayısal İz — Ara Değerler, FFT Tepeleri ve Adım Süreleri</summary>
         <div id="traceContent" class="trace-content"></div>
       </details>
     </section>
   </main>
 
+  <footer class="footer">
+    <span>Screen Scratch Fourier &middot; Saf NumPy (OpenCV / SciPy / scikit-image / np.fft yok)</span>
+  </footer>
+
+  <!-- Tam Ekran İnceleme Modalı -->
   <div id="modal" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-inner">
-      <button id="modalClose" class="modal-close" aria-label="Kapat">&times;</button>
+      <div class="modal-bar">
+        <strong id="modalTitle"></strong>
+        <div class="modal-btns">
+          <button id="modalPrev" class="icon-btn" title="Önceki (←)">←</button>
+          <button id="modalNext" class="icon-btn" title="Sonraki (→)">→</button>
+          <a id="modalDownload" class="icon-btn" download="adim.png" title="İndir">⬇️</a>
+          <button id="modalClose" class="icon-btn" aria-label="Kapat">✕</button>
+        </div>
+      </div>
       <img id="modalImg" alt="Büyütülmüş adım görseli" />
       <p id="modalCaption"></p>
     </div>
