@@ -1,9 +1,9 @@
-const CACHE_NAME = "scratch-fourier-v2";
+const CACHE_NAME = "scratch-fourier-v3";
 const SHELL_ASSETS = [
   "/",
   "/index.html",
-  "/style.css",
-  "/app.js",
+  "/style.css?v=2",
+  "/app.js?v=2",
   "/manifest.webmanifest",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
@@ -25,13 +25,21 @@ self.addEventListener("activate", (event) => {
   self.clients.claim();
 });
 
+// Network-first: sunucu acikken her zaman en guncel arayuzu getir, cevrimdisinda onbellekten sun
 self.addEventListener("fetch", (event) => {
+  if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
   if (url.pathname.startsWith("/api/")) {
     event.respondWith(fetch(event.request));
     return;
   }
   event.respondWith(
-    caches.match(event.request).then((cached) => cached || fetch(event.request))
+    fetch(event.request)
+      .then((res) => {
+        const copy = res.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        return res;
+      })
+      .catch(() => caches.match(event.request))
   );
 });
