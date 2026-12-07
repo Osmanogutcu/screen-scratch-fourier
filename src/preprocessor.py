@@ -26,7 +26,6 @@ def homomorphic_filter(image: np.ndarray, gamma_l: float = 0.5, gamma_h: float =
     u = npfft.fftfreq(rows) * rows
     v = npfft.fftfreq(cols) * cols
     v_grid, u_grid = np.meshgrid(v, u)
-    d_sq = u_grid ** 2 + v_grid ** 2
 
     # d0, orijinal goruntu olcegine gore olceklenir (dolgu boyutu frekans adimini kucultur)
     d0_r = d0 * (rows / float(h0))
