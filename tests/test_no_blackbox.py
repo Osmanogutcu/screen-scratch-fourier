@@ -1,5 +1,5 @@
 """Uretim kodunda (src/, app/, main.py) kara kutu kutuphanelerin (cv2, skimage, scipy)
-import edilmedigini garanti eden koruma testi."""
+ve hazir np.fft fonksiyonlarinin kullanilmadigini garanti eden koruma testi."""
 import ast
 from pathlib import Path
 
@@ -15,7 +15,7 @@ def _iter_prod_files():
     yield ROOT / "main.py"
 
 
-def test_no_blackbox_imports():
+def test_no_blackbox_imports_or_np_fft():
     violations = []
     for path in _iter_prod_files():
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
@@ -23,10 +23,13 @@ def test_no_blackbox_imports():
             if isinstance(node, ast.Import):
                 for alias in node.names:
                     top = alias.name.split(".")[0]
-                    if top in FORBIDDEN:
+                    if top in FORBIDDEN or alias.name == "numpy.fft":
                         violations.append(f"{path.relative_to(ROOT)}:{node.lineno}: import {alias.name}")
             elif isinstance(node, ast.ImportFrom) and node.module:
                 top = node.module.split(".")[0]
-                if top in FORBIDDEN:
+                if top in FORBIDDEN or node.module.startswith("numpy.fft"):
                     violations.append(f"{path.relative_to(ROOT)}:{node.lineno}: from {node.module} import ...")
-    assert not violations, "Yasakli kutuphane importu bulundu:\n" + "\n".join(violations)
+            elif isinstance(node, ast.Attribute) and node.attr == "fft":
+                if isinstance(node.value, ast.Name) and node.value.id in ("np", "numpy"):
+                    violations.append(f"{path.relative_to(ROOT)}:{node.lineno}: {node.value.id}.fft kullanimi")
+    assert not violations, "Yasakli kutuphane / hazir np.fft kullanimi bulundu:\n" + "\n".join(violations)

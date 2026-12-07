@@ -7,11 +7,13 @@ Ekran yüzeyindeki çizik/çatlakları, piksel ızgarası ve moiré gibi periyod
 
 ## Şeffaf Hesaplama (Kara Kutu Yok)
 
-Üretim kodunda (`src/`, `app/`, `main.py`) OpenCV, scikit-image veya SciPy kullanılmaz. Gauss bulanıklaştırma, Gabor çekirdeği, FFT korelasyonu, morfolojik işlemler, medyan filtresi, vektörize union-find bağlı bileşen etiketleme, Zhang–Suen iskelet çıkarma, Otsu / Sauvola / histerezis eşikleme ve Sato Hessian filtresinin tamamı **[src/npimg.py](src/npimg.py)** içinde açık formüllerle yazılmıştır.
+Üretim kodunda (`src/`, `app/`, `main.py`) OpenCV, scikit-image, SciPy ve hatta hazır `np.fft` bile kullanılmaz.
+- **2B Hızlı Fourier Dönüşümü (FFT):** [src/npfft.py](src/npfft.py) içinde 2'nin kuvvetleri için **Cooley–Tukey radix-2**, keyfi boyutlar için **Bluestein (chirp-z)** algoritması olarak açıkça yazılmıştır.
+- **Görüntü işleme temelleri:** Gauss bulanıklaştırma, Gabor çekirdeği, blok 2B korelasyon, morfolojik işlemler, medyan filtresi, vektörize union-find bağlı bileşen etiketleme, Zhang–Suen iskelet çıkarma, Otsu / Sauvola / histerezis eşikleme ve Sato Hessian filtresinin tamamı **[src/npimg.py](src/npimg.py)** içinde açık formüllerle yazılmıştır.
 
 - Ayrıntılı matematiksel formüller: **[docs/ALGORITMALAR.md](docs/ALGORITMALAR.md)**
-- Referans eşdeğerlik testleri: `tests/test_npimg_reference.py` (OpenCV / SciPy / scikit-image çıktılarıyla karşılaştırma)
-- Yasaklı import koruması: `tests/test_no_blackbox.py`
+- Referans eşdeğerlik testleri: `tests/test_npfft_reference.py` (`np.fft` ile) ve `tests/test_npimg_reference.py` (OpenCV / SciPy / scikit-image ile)
+- Yasaklı import / `np.fft` koruması: `tests/test_no_blackbox.py`
 - Her çalışmada ara değerler (FFT tepeleri, Otsu/histerezis eşikleri, şekil filtresi bileşen sayıları, adım süreleri) **`trace`** olarak raporlanır.
 
 ## Hat (pipeline)
@@ -33,6 +35,7 @@ flowchart LR
 
 | Modül | İçerik |
 |---|---|
+| `src/npfft.py` | Açık Cooley–Tukey radix-2 & Bluestein 1B/2B FFT, `fftshift`, `fftfreq` (`np.fft` yok) |
 | `src/npimg.py` | Saf NumPy görüntü işleme çekirdeği (tüm temel algoritmalar) |
 | `src/preprocessor.py` | Homomorfik filtre (yansıtmalı dolgu ile kenar artefaktı yok) |
 | `src/fourier_filter.py` | Moisan PSD, 2D-FFT, hibrit/adaptif spektral tepe tespiti, yinelemeli Gaussian notch |

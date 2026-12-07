@@ -1,10 +1,10 @@
 import numpy as np
-from src import npimg
+from src import npimg, npfft
 
 
 def compute_fft(image_gray: np.ndarray):
-    f = np.fft.fft2(image_gray.astype(np.float32))
-    fshift = np.fft.fftshift(f)
+    f = npfft.fft2(image_gray.astype(np.float64))
+    fshift = npfft.fftshift(f)
     magnitude_spectrum = 20 * np.log(np.abs(fshift) + 1e-8)
     return fshift, magnitude_spectrum
 
@@ -24,9 +24,9 @@ def periodic_smooth_decomposition(u: np.ndarray):
     r = np.arange(W)[None, :]
     den = 2 * np.cos(2 * np.pi * q / H) + 2 * np.cos(2 * np.pi * r / W) - 4
     den[0, 0] = 1.0
-    S = np.fft.fft2(v) / den
+    S = npfft.fft2(v) / den
     S[0, 0] = 0
-    s = np.real(np.fft.ifft2(S))
+    s = np.real(npfft.ifft2(S))
     return u - s, s
 
 
@@ -91,8 +91,8 @@ def create_gaussian_notch_mask(shape: tuple, peaks: list, d0: float = 8.0) -> np
 
 
 def apply_ifft(fshift_filtered: np.ndarray) -> np.ndarray:
-    f_ishift = np.fft.ifftshift(fshift_filtered)
-    img_back = np.real(np.fft.ifft2(f_ishift))
+    f_ishift = npfft.ifftshift(fshift_filtered)
+    img_back = np.real(npfft.ifft2(f_ishift))
     return npimg.normalize_minmax(img_back)
 
 

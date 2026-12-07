@@ -13,6 +13,7 @@ Sinir (border) modlari (`np.pad` modlari):
 """
 import numpy as np
 from numpy.lib.stride_tricks import sliding_window_view
+from src import npfft
 
 
 # =============================================================================== Temel
@@ -89,19 +90,23 @@ def convolve_separable(img: np.ndarray, k_row: np.ndarray, k_col: np.ndarray, mo
 
 
 def gaussian_blur(img: np.ndarray, sigma: float, mode: str = "symmetric", truncate: float = 4.0) -> np.ndarray:
-    """Gauss bulaniklastirma: G_sigma * I (ayrilabilir; buyuk sigma > 10 icin FFT tabanli hizli yol). float64 dondurur."""
+    """Gauss bulaniklastirma: G_sigma * I (ayrilabilir; buyuk sigma > 10 icin acik npfft tabanli hizli yol). float64 dondurur."""
     if sigma <= 0:
         return np.asarray(img, dtype=np.float64).copy()
     if sigma > 10.0:
         a = np.asarray(img, dtype=np.float64)
+        h0, w0 = a.shape
         p = int(min(max(a.shape), np.ceil(3.0 * sigma)))
-        ap = np.pad(a, p, mode=mode)
-        H, W = ap.shape
-        fy = np.fft.fftfreq(H)[:, None]
-        fx = np.fft.rfftfreq(W)[None, :]
+        H = npfft.next_pow2(h0 + 2 * p)
+        W = npfft.next_pow2(w0 + 2 * p)
+        py_top = (H - h0) // 2
+        px_left = (W - w0) // 2
+        ap = np.pad(a, ((py_top, H - h0 - py_top), (px_left, W - w0 - px_left)), mode=mode)
+        fy = npfft.fftfreq(H)[:, None]
+        fx = npfft.fftfreq(W)[None, :]
         G = np.exp(-2.0 * (np.pi * sigma) ** 2 * (fy ** 2 + fx ** 2))
-        out = np.fft.irfft2(np.fft.rfft2(ap) * G, s=(H, W))
-        return out[p:p + a.shape[0], p:p + a.shape[1]]
+        out = np.real(npfft.ifft2(npfft.fft2(ap) * G))
+        return out[py_top:py_top + h0, px_left:px_left + w0]
     k = gaussian_kernel1d(sigma, truncate)
     return convolve_separable(img, k, k, mode)
 
@@ -109,26 +114,61 @@ def gaussian_blur(img: np.ndarray, sigma: float, mode: str = "symmetric", trunca
 def fft_correlate_many(img: np.ndarray, kernels: list, mode: str = "reflect") -> list:
     """Bir goruntuyu birden cok 2B cekirdekle korelasyona sokar (cv2.filter2D karsiligi).
 
-    Korelasyon teoremi: korelasyon = cekirdegi 180 derece cevirip konvolusyon;
-    konvolusyon frekans alaninda carpimdir:  I * K = IFFT( FFT(I_pad) . FFT(K_flip) ).
-    Goruntunun FFT'si bir kez hesaplanir; tum cekirdekler ortak tek boyuta merkezli sifir dolgulanir.
+    Kucuk cekirdekler (<= 25) icin dogrudan 2B korelasyon tanimi:
+        (I * K)(y, x) = sum_{u,v} I(y + u - r, x + v - r) * K(u, v)
+    ayni boyuttaki cekirdekler gruplanarak blok matris carpimi ile hesaplanir.
+    Daha buyuk cekirdekler icin acik npfft ile frekans alani konvolusyonu kullanilir.
     """
     img = np.asarray(img, dtype=np.float64)
     h, w = img.shape
-    K = max(max(k.shape) for k in kernels)
-    K = K if K % 2 == 1 else K + 1
-    r = K // 2
-    ap = np.pad(img, ((r, r), (r, r)), mode=mode)
-    H, W = ap.shape
-    F_img = np.fft.rfft2(ap)
-    outs = []
-    for k in kernels:
+    outs: list = [None] * len(kernels)
+
+    # Ayni boyuttaki kucuk cekirdekleri grupla (Gabor bankasi icin cok hizli ve birebir tanim)
+    groups: dict = {}
+    large_idx = []
+    for idx, k in enumerate(kernels):
         kh, kw = k.shape
-        big = np.zeros((K, K), dtype=np.float64)
-        oy, ox = r - kh // 2, r - kw // 2
-        big[oy:oy + kh, ox:ox + kw] = k
-        full = np.fft.irfft2(F_img * np.fft.rfft2(big[::-1, ::-1], s=(H, W)), s=(H, W))
-        outs.append(full[K - 1:K - 1 + h, K - 1:K - 1 + w])
+        if max(kh, kw) <= 25:
+            groups.setdefault((kh, kw), []).append(idx)
+        else:
+            large_idx.append(idx)
+
+    block_rows = 64
+    for (kh, kw), idxs in groups.items():
+        ry, rx = kh // 2, kw // 2
+        ap = np.pad(img, ((ry, kh - 1 - ry), (rx, kw - 1 - rx)), mode=mode).astype(np.float32)
+        K_mat = np.stack([np.asarray(kernels[i], dtype=np.float32).ravel() for i in idxs], axis=1)
+        res = [np.empty((h, w), dtype=np.float64) for _ in idxs]
+        for y0 in range(0, h, block_rows):
+            y1 = min(h, y0 + block_rows)
+            win = sliding_window_view(ap[y0:y1 + kh - 1], (kh, kw)).reshape((y1 - y0) * w, kh * kw)
+            prod = win @ K_mat
+            for j in range(len(idxs)):
+                res[j][y0:y1] = prod[:, j].reshape(y1 - y0, w)
+        for j, i in enumerate(idxs):
+            outs[i] = res[j]
+
+    if large_idx:
+        K = max(max(kernels[i].shape) for i in large_idx)
+        K = K if K % 2 == 1 else K + 1
+        r = K // 2
+        ap = np.pad(img, ((r, r), (r, r)), mode=mode)
+        H = npfft.next_pow2(ap.shape[0] + K - 1)
+        W = npfft.next_pow2(ap.shape[1] + K - 1)
+        ap_pad = np.zeros((H, W), dtype=np.float64)
+        ap_pad[:ap.shape[0], :ap.shape[1]] = ap
+        F_img = npfft.fft2(ap_pad)
+        for i in large_idx:
+            k = kernels[i]
+            kh, kw = k.shape
+            k_pad = np.zeros((H, W), dtype=np.float64)
+            oy, ox = r - kh // 2, r - kw // 2
+            big = np.zeros((K, K), dtype=np.float64)
+            big[oy:oy + kh, ox:ox + kw] = k
+            k_pad[:K, :K] = big[::-1, ::-1]
+            full = np.real(npfft.ifft2(F_img * npfft.fft2(k_pad)))
+            outs[i] = full[K - 1:K - 1 + h, K - 1:K - 1 + w]
+
     return outs
 
 

@@ -1,6 +1,17 @@
-# Saf NumPy Algoritmaları (`src/npimg.py`)
+# Saf NumPy Algoritmaları (`src/npfft.py` ve `src/npimg.py`)
 
-Bu belge, projedeki tüm görüntü işleme hesaplamalarının matematiksel formüllerini ve hangi hat adımında kullanıldığını özetler. Her fonksiyonun referans kütüphanelere (OpenCV / SciPy / scikit-image) karşı sayısal eşdeğerliği `tests/test_npimg_reference.py` ile doğrulanır.
+Bu belge, projedeki tüm Fourier ve görüntü işleme hesaplamalarının matematiksel formüllerini ve hangi hat adımında kullanıldığını özetler. Her fonksiyonun referans kütüphanelere (`np.fft`, OpenCV, SciPy, scikit-image) karşı sayısal eşdeğerliği `tests/test_npfft_reference.py` ve `tests/test_npimg_reference.py` ile doğrulanır.
+
+## Açık Fourier Dönüşümü (`src/npfft.py`)
+
+| Fonksiyon | Matematiksel Formül / Yöntem | Kullanıldığı Yer |
+|---|---|---|
+| `fft` / `ifft` | $X[k] = \sum_{n=0}^{N-1} x[n] e^{-2\pi i n k / N}$. $N=2^p$ için bit-ters sıralamalı yinelemeli Cooley–Tukey radix-2 kelebek işlemi; keyfi $N$ için Bluestein (chirp-z) konvolüsyonu. Ters dönüşüm: $x = \overline{\text{FFT}(\overline{X})}/N$. | `fft2`, `ifft2` |
+| `fft2` / `ifft2` | Ayrılabilirlik: önce satırlar, sonra sütunlar boyunca 1B FFT/IFFT | `fourier_filter`, `preprocessor`, `pipeline`, `npimg` |
+| `fftshift` / `ifftshift` | Her eksende $\pm\lfloor N/2\rfloor$ dairesel kaydırma (`np.roll`) | `fourier_filter`, `pipeline` |
+| `fftfreq(n)` | $[0, 1, \dots, \lceil n/2\rceil-1, -\lfloor n/2\rfloor, \dots, -1]/n$ | `preprocessor`, `npimg` |
+
+## Görüntü İşleme Temelleri (`src/npimg.py`)
 
 | Fonksiyon | Matematiksel Formül / Yöntem | Kullanıldığı Yer |
 |---|---|---|

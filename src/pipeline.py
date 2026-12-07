@@ -4,7 +4,7 @@ import time
 
 import numpy as np
 
-from src import npimg
+from src import npimg, npfft
 from src.preprocessor import homomorphic_filter
 from src.fourier_filter import (compute_fft, auto_detect_peaks, create_gaussian_notch_mask,
                                 iterative_notch, periodic_smooth_decomposition)
@@ -120,7 +120,7 @@ def _fourier_clean(x_float: np.ndarray, cfg: PipelineConfig):
     else:
         peaks = auto_detect_peaks(magnitude, **peak_kwargs)
         notch = create_gaussian_notch_mask(p.shape, peaks, d0=cfg.notch_d0)
-    cleaned = np.real(np.fft.ifft2(np.fft.ifftshift(fshift * notch))) + s
+    cleaned = np.real(npfft.ifft2(npfft.ifftshift(fshift * notch))) + s
     return cleaned, magnitude, peaks, notch
 
 
