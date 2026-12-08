@@ -1,7 +1,9 @@
 """FastAPI web sunucusu ve mobil PWA arka ucu (saf NumPy hatti)."""
 import base64
+from dataclasses import replace
 import io
 from pathlib import Path
+import socket
 
 import numpy as np
 from PIL import Image, UnidentifiedImageError
@@ -10,14 +12,14 @@ from fastapi.staticfiles import StaticFiles
 
 from src import npimg
 from src.evaluator import analyze_damage, compute_academic_metrics, compute_tolerance_metrics
-from src.pipeline import PRESETS, run_pipeline
+from src.pipeline import PRESETS, PipelineConfig, run_pipeline
 from src.synthetic import generate_screen_sample
-from src.visualize import apply_colormap, error_overlay
+from src.visualize import annotate_fft_peaks, apply_colormap, error_overlay
 
 MAX_UPLOAD_BYTES = 15 * 1024 * 1024  # 15 MB
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
-app = FastAPI(title="Ekran Cizik Analizi", version="1.0.0")
+app = FastAPI(title="Ekran Cizik Analizi", version="2.0.0")
 
 
 @app.middleware("http")
@@ -46,11 +48,40 @@ def _resize_max_side(gray: np.ndarray, max_side: int) -> np.ndarray:
     return np.clip(np.round(npimg.resize_bilinear(gray, nh, nw)), 0, 255).astype(np.uint8)
 
 
+def _apply_overrides(
+    base_cfg: PipelineConfig,
+    notch_d0: float | None,
+    high_k: float | None,
+    min_length: float | None,
+    peak_k_sigma: float | None,
+) -> PipelineConfig:
+    kw = {}
+    if notch_d0 is not None:
+        if not (1.0 <= notch_d0 <= 15.0):
+            raise HTTPException(status_code=400, detail="notch_d0 1.0 ile 15.0 arasinda olmalidir.")
+        kw["notch_d0"] = float(notch_d0)
+    if high_k is not None:
+        if not (0.5 <= high_k <= 3.0):
+            raise HTTPException(status_code=400, detail="high_k 0.5 ile 3.0 arasinda olmalidir.")
+        kw["high_k"] = float(high_k)
+    if min_length is not None:
+        if not (5.0 <= min_length <= 100.0):
+            raise HTTPException(status_code=400, detail="min_length 5 ile 100 arasinda olmalidir.")
+        kw["min_length"] = float(min_length)
+    if peak_k_sigma is not None:
+        if not (2.0 <= peak_k_sigma <= 8.0):
+            raise HTTPException(status_code=400, detail="peak_k_sigma 2.0 ile 8.0 arasinda olmalidir.")
+        kw["peak_k_sigma"] = float(peak_k_sigma)
+    return replace(base_cfg, **kw) if kw else base_cfg
+
+
 def _pack_response(out: dict, gt: np.ndarray | None = None) -> dict:
     damage = analyze_damage(out["mask"], out["skeleton"])
+    mag_u8 = npimg.normalize_minmax(out["magnitude"])
     images = {
         "gray": _to_png_data_url(out["gray"]),
-        "magnitude": _to_png_data_url(npimg.normalize_minmax(out["magnitude"])),
+        "magnitude": _to_png_data_url(mag_u8),
+        "magnitude_peaks": _to_png_data_url(annotate_fft_peaks(mag_u8, out["peaks"])),
         "notch_mask": _to_png_data_url(np.clip(out["notch_mask"] * 255.0, 0, 255).astype(np.uint8)),
         "notched": _to_png_data_url(out["notched"]),
         "homomorphic": _to_png_data_url(out["homomorphic"]),
@@ -73,6 +104,17 @@ def _pack_response(out: dict, gt: np.ndarray | None = None) -> dict:
     return payload
 
 
+def _local_lan_ip() -> str:
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("8.8.8.8", 80))
+        ip = s.getsockname()[0]
+        s.close()
+        return ip
+    except OSError:
+        return "127.0.0.1"
+
+
 @app.get("/api/health")
 def health():
     return {"status": "ok"}
@@ -87,11 +129,21 @@ def presets():
     }
 
 
+@app.get("/api/network")
+def network_info():
+    ip = _local_lan_ip()
+    return {"ip": ip, "port": 8000, "url": f"http://{ip}:8000"}
+
+
 @app.post("/api/analyze")
 async def analyze(
     file: UploadFile = File(...),
     preset: str = Form("hybrid"),
     max_side: int = Form(1024),
+    notch_d0: float | None = Form(None),
+    high_k: float | None = Form(None),
+    min_length: float | None = Form(None),
+    peak_k_sigma: float | None = Form(None),
 ):
     if preset not in PRESETS:
         raise HTTPException(status_code=400, detail=f"Gecersiz preset: {preset}")
@@ -105,9 +157,10 @@ async def analyze(
     except (UnidentifiedImageError, OSError, ValueError):
         raise HTTPException(status_code=400, detail="Goruntu dosyasi okunamadi. Gecerli bir PNG/JPEG yukleyin.")
 
+    cfg = _apply_overrides(PRESETS[preset], notch_d0, high_k, min_length, peak_k_sigma)
     gray = npimg.rgb_to_gray(np.asarray(pil_img))
     gray = _resize_max_side(gray, max_side)
-    out = run_pipeline(gray, PRESETS[preset])
+    out = run_pipeline(gray, cfg)
     return _pack_response(out, gt=None)
 
 
@@ -116,11 +169,17 @@ def demo(
     seed: int = Form(42),
     grid_angle: float = Form(0.0),
     preset: str = Form("hybrid"),
+    noise_sigma: float | None = Form(None),
+    notch_d0: float | None = Form(None),
+    high_k: float | None = Form(None),
+    min_length: float | None = Form(None),
+    peak_k_sigma: float | None = Form(None),
 ):
     if preset not in PRESETS:
         raise HTTPException(status_code=400, detail=f"Gecersiz preset: {preset}")
-    raw_img, gt_mask, meta = generate_screen_sample(seed=seed, grid_angle=grid_angle)
-    out = run_pipeline(raw_img, PRESETS[preset])
+    cfg = _apply_overrides(PRESETS[preset], notch_d0, high_k, min_length, peak_k_sigma)
+    raw_img, gt_mask, meta = generate_screen_sample(seed=seed, grid_angle=grid_angle, noise_sigma=noise_sigma)
+    out = run_pipeline(raw_img, cfg)
     resp = _pack_response(out, gt=gt_mask)
     resp["meta"] = meta
     return resp

@@ -85,12 +85,15 @@ python -m venv .venv
 
 ### Web Arayüzü ve Mobil PWA
 
+Windows'ta tek tıkla başlatmak için proje kökündeki **[baslat.bat](baslat.bat)** dosyasına çift tıklayabilir veya terminalden çalıştırabilirsiniz:
+
 ```powershell
 .\.venv\Scripts\python.exe -m uvicorn app.server:app --host 0.0.0.0 --port 8000
 ```
 
 - **Bilgisayarda:** `http://127.0.0.1:8000`
-- **Telefonda (aynı Wi-Fi ağında):** `http://<bilgisayar-IP>:8000` — arka kamera ile doğrudan ekran fotoğrafı çekip analiz edebilirsiniz.
+- **Telefonda (aynı Wi-Fi ağında):** `http://<bilgisayar-IP>:8000` (veya üst bardaki **📱 Mobil QR** butonuyla okutun) — canlı kamera vizörü ve ekran kırpma (ROI) aracıyla doğrudan fotoğraf çekip analiz edebilirsiniz.
+- **Öne çıkan arayüz özellikleri:** Giriş sayfası canlı Önce/Sonra vitrini, tek tıkla hazır senaryolar, FFT spektrumu üzerinde işaretli tepe haritası, canlı parametre kaydırıcıları (`notch_d0`, `high_k`, `min_length`, `peak_k_sigma`), her adım için *"Kod & Formül"* inceleyici, kalıcı analiz geçmişi ve yazdırılabilir PDF raporu.
 - **PWA ("Ana Ekrana Ekle"):** `localhost` üzerinde doğrudan çalışır; mobil tarayıcılarda kurulum (Add to Home Screen) için HTTPS gerekir (ör. ters vekil veya tünel üzerinden).
 
 ## Sonuçlar (saf NumPy, ayarda kullanılmamış test tohumları 1000+)

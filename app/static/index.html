@@ -2,20 +2,20 @@
 <html lang="tr" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#070b14" />
-  <title>Ekran Çizik Analizi — Fourier & Saf NumPy</title>
+  <title>Ekran Çizik Analizi — Fourier &amp; Saf NumPy</title>
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="icon" type="image/png" href="/icons/icon-192.png" />
   <link rel="apple-touch-icon" href="/icons/icon-192.png" />
-  <link rel="stylesheet" href="/style.css?v=2" />
+  <link rel="stylesheet" href="/style.css?v=3" />
 </head>
 <body>
   <div class="bg-grid" aria-hidden="true"></div>
   <div class="bg-glow bg-glow-1" aria-hidden="true"></div>
   <div class="bg-glow bg-glow-2" aria-hidden="true"></div>
 
-  <header class="topbar">
+  <header class="topbar no-print">
     <div class="topbar-inner">
       <div class="brand">
         <img src="/icons/icon-192.png" alt="Logo" class="logo" />
@@ -26,22 +26,25 @@
       </div>
       <div class="topbar-actions">
         <span class="pill-live"><span class="dot"></span>Kara Kutu Yok</span>
+        <button id="installPwaBtn" class="btn ghost sm hidden">📲 Yükle</button>
+        <button id="qrBtn" class="btn ghost sm" title="Telefondan bağlan (QR)">📱 Mobil QR</button>
         <button id="themeToggle" class="icon-btn" title="Tema değiştir" aria-label="Tema değiştir">☀️</button>
       </div>
     </div>
   </header>
 
   <main class="container">
-    <!-- Hero / Giriş Ekranı -->
-    <section class="hero">
+    <!-- Hero / Giriş Vitrini -->
+    <section id="secHome" class="hero no-print">
       <div class="hero-copy">
-        <div class="eyebrow">OPTİK YÜZEY KUSUR ANALİZİ</div>
+        <div class="eyebrow">OPTİK YÜZEY KUSUR ANALİZİ &middot; %100 AÇIK MATEMATİK</div>
         <h1>Piksel ızgarasını <span class="grad-text">Fourier alanında</span> sil, çizikleri net gör.</h1>
         <p class="hero-desc">
-          Ekran fotoğraflarındaki periyodik piksel ağı ve moiré desenlerini kendi yazdığımız
-          Cooley–Tukey FFT + Gaussian Notch filtresiyle temizler; çok ölçekli Gabor ve Sato Hessian
-          filtreleriyle en ince çizikleri dahi şeffaf biçimde ayırır.
+          Ekran fotoğraflarındaki düzenli piksel ağı ve moiré desenlerini kendi yazdığımız
+          Cooley–Tukey 2B FFT + Gaussian Notch filtresiyle temizler; çok ölçekli Gabor ve Sato Hessian
+          filtreleriyle en ince çizikleri şeffaf biçimde ayırır.
         </p>
+
         <div class="pipeline-strip">
           <div class="p-step"><span>01</span>Moisan PSD</div>
           <div class="p-arrow">→</div>
@@ -53,31 +56,58 @@
           <div class="p-arrow">→</div>
           <div class="p-step"><span>05</span>Histerezis</div>
         </div>
+
+        <div class="hero-kpis">
+          <div class="kpi"><strong>0.981</strong><span>Tol-F1 (0°)</span></div>
+          <div class="kpi"><strong>0</strong><span>Kara Kutu</span></div>
+          <div class="kpi"><strong>23 / 23</strong><span>Test</span></div>
+        </div>
+
+        <!-- Tek Tikla Hazir Senaryolar -->
+        <div class="scenarios">
+          <div class="scenarios-label">Hemen dene (tek tıkla canlı analiz):</div>
+          <div class="scenario-row">
+            <button type="button" class="scenario-btn" data-seed="42" data-angle="0" data-noise="">
+              <strong>⚡ Düz Izgara (0°)</strong><span>Moiré + parlama</span>
+            </button>
+            <button type="button" class="scenario-btn" data-seed="1001" data-angle="45" data-noise="">
+              <strong>📐 45° Açılı Izgara</strong><span>Dönük piksel ağı</span>
+            </button>
+            <button type="button" class="scenario-btn" data-seed="77" data-angle="12" data-noise="8.5">
+              <strong>🌫️ Ağır Gürültü</strong><span>12° + yüksek gürültü</span>
+            </button>
+          </div>
+        </div>
       </div>
 
-      <div class="hero-stats">
-        <div class="stat-chip">
-          <strong>0.981</strong>
-          <span>Tol-F1 (0° Test)</span>
-        </div>
-        <div class="stat-chip">
-          <strong>0</strong>
-          <span>Kara Kutu Kütüphane</span>
-        </div>
-        <div class="stat-chip">
-          <strong>22 / 22</strong>
-          <span>Eşdeğerlik Testi</span>
+      <!-- Canli Vitrin Onizleme Kaydiricisi -->
+      <div class="hero-showcase">
+        <div class="showcase-label">Canlı Örnek — Kaydırarak Karşılaştır</div>
+        <div class="compare-box compact">
+          <img src="/showcase/after.jpg" class="compare-img" alt="Tespit sonucu" />
+          <div id="heroClip" class="compare-clip">
+            <img src="/showcase/before.jpg" class="compare-img" alt="Ham ekran görüntüsü" />
+          </div>
+          <div id="heroHandle" class="compare-handle" aria-hidden="true">
+            <div class="handle-knob">⇄</div>
+          </div>
+          <span class="compare-tag left">Ham Izgaralı Ekran</span>
+          <span class="compare-tag right">FFT + Çizik Tespiti</span>
+          <input id="heroSlider" class="compare-range" type="range" min="0" max="100" value="50" aria-label="Vitrin karşılaştırma" />
         </div>
       </div>
     </section>
 
-    <!-- Kontrol ve Giriş Kartları -->
-    <section class="workspace-grid">
-      <!-- Sol: Fotoğraf Yükle / Kamera -->
+    <!-- Kontrol ve Giris Kartlari -->
+    <section id="secAnalyze" class="workspace-grid no-print">
+      <!-- Sol: Fotograf Yukle / Canli Kamera / Kirp -->
       <div class="card glass">
         <div class="card-head">
           <h2>📷 Fotoğraf Yükle veya Çek</h2>
-          <span class="badge">PNG / JPG · max 15 MB</span>
+          <div class="action-row">
+            <button type="button" id="openCameraBtn" class="btn ghost sm">🎥 Canlı Vizör</button>
+            <button type="button" id="openCropBtn" class="btn ghost sm hidden">✂️ Ekranı Kırp</button>
+          </div>
         </div>
 
         <label id="dropzone" class="dropzone" for="fileInput">
@@ -85,14 +115,14 @@
           <div id="dropzoneEmpty" class="dropzone-empty">
             <div class="dz-icon">⬆️</div>
             <div class="dz-title">Görüntüyü buraya sürükle veya tıkla</div>
-            <div class="dz-sub">Telefonda dokunduğunda doğrudan arka kamera açılır</div>
+            <div class="dz-sub">Telefonda arka kamera veya galeri açılır &middot; Kırpma (ROI) destekli</div>
           </div>
           <div id="previewBox" class="dropzone-preview hidden">
             <img id="previewImg" alt="Seçilen görüntü önizlemesi" />
             <div class="preview-meta">
               <strong id="previewName"></strong>
               <span id="previewInfo"></span>
-              <span class="dz-change">Değiştirmek için tekrar tıkla</span>
+              <span class="dz-change">Değiştirmek için tıkla veya yukarıdan kırp</span>
             </div>
           </div>
         </label>
@@ -107,20 +137,44 @@
           </div>
         </div>
 
+        <!-- Gelismis Parametre Kaydiricilari -->
+        <details class="adv-box">
+          <summary>🎛️ Gelişmiş Parametreler (Canlı Ayar)</summary>
+          <div class="adv-grid">
+            <label class="slider-field">
+              <span>Notch Bant Genişliği (<code>d0</code>): <strong id="valD0">4.0</strong></span>
+              <input id="paramD0" type="range" min="2" max="10" step="0.5" value="4.0" />
+            </label>
+            <label class="slider-field">
+              <span>Histerezis Üst Eşik (<code>high_k</code>): <strong id="valHighK">1.4</strong></span>
+              <input id="paramHighK" type="range" min="0.8" max="2.2" step="0.1" value="1.4" />
+            </label>
+            <label class="slider-field">
+              <span>Min. Çizik Uzunluğu (<code>px</code>): <strong id="valMinLen">15</strong></span>
+              <input id="paramMinLen" type="range" min="8" max="60" step="1" value="15" />
+            </label>
+            <label class="slider-field">
+              <span>Tepe Hassasiyeti (<code>k_sigma</code>): <strong id="valKSigma">4.0</strong></span>
+              <input id="paramKSigma" type="range" min="2.5" max="6.5" step="0.5" value="4.0" />
+            </label>
+          </div>
+          <button type="button" id="resetParamsBtn" class="btn ghost sm">↺ Varsayılana Sıfırla</button>
+        </details>
+
         <button id="analyzeBtn" class="btn primary full" disabled>
           <span>Fotoğrafı Analiz Et</span>
         </button>
       </div>
 
-      <!-- Sağ: Hızlı Sentetik Demo -->
+      <!-- Sag: Canli Sentetik Laboratuvar -->
       <div class="card glass">
         <div class="card-head">
           <h2>🧪 Canlı Sentetik Laboratuvar</h2>
           <span class="badge accent">Ground Truth Dahil</span>
         </div>
         <p class="card-desc">
-          Gerçek fotoğrafın yoksa moiré, parlama, açılı piksel ızgarası ve soluk eğri çizikler içeren
-          sentetik bir ekran üretip algoritmanın doğruluğunu (TP/FP/FN) anında test et.
+          Moiré, parlama, açılı piksel ızgarası ve soluk eğri çizikler içeren sentetik bir ekran
+          üretip algoritmanın doğruluğunu (TP/FP/FN) anında ölç.
         </p>
 
         <div class="field-block">
@@ -149,8 +203,8 @@
       </div>
     </section>
 
-    <!-- Canlı Durum / Yükleniyor Çubuğu -->
-    <section id="statusPanel" class="card glass status-panel hidden" role="status">
+    <!-- Canli Durum / Yukleniyor -->
+    <section id="statusPanel" class="card glass status-panel hidden no-print" role="status">
       <div class="status-top">
         <div id="spinner" class="spinner hidden"></div>
         <span id="statusText"></span>
@@ -164,19 +218,29 @@
       </div>
     </section>
 
-    <!-- Oturum Geçmişi -->
-    <section id="historyBar" class="history-bar hidden">
-      <span class="history-label">Son Analizler:</span>
-      <div id="historyList" class="history-list"></div>
+    <!-- Kalici Gecmis -->
+    <section id="secHistory" class="card glass history-card hidden no-print">
+      <div class="card-head">
+        <h2>🕘 Son Analiz Geçmişi</h2>
+        <button type="button" id="clearHistoryBtn" class="btn ghost sm">Temizle</button>
+      </div>
+      <div id="historyList" class="history-grid"></div>
     </section>
 
-    <!-- Sonuçlar Bölümü -->
+    <!-- Sonuclar Bolumu -->
     <section id="resultsSection" class="results hidden">
-      <!-- Özet Metrikler + İndirme -->
+      <!-- Yazdirilabilir Rapor Basligi (yalnizca print) -->
+      <div class="print-header">
+        <h1>Ekran Yüzey Çizik Muayene Raporu</h1>
+        <p id="printMeta"></p>
+      </div>
+
+      <!-- Ozet Metrikler + Indirme + Yazdir -->
       <div class="card glass">
         <div class="card-head">
           <h2>📊 Analiz Sonuçları</h2>
-          <div class="action-row">
+          <div class="action-row no-print">
+            <button id="printReportBtn" class="btn ghost sm">🖨️ PDF / Yazdır</button>
             <button id="downloadOverlayBtn" class="btn ghost sm">⬇️ Sonuç PNG</button>
             <button id="downloadJsonBtn" class="btn ghost sm">⬇️ JSON Rapor</button>
           </div>
@@ -185,8 +249,8 @@
         <div id="timingBarWrap" class="timing-wrap"></div>
       </div>
 
-      <!-- İnteraktif Önce / Sonra Karşılaştırma -->
-      <div class="card glass">
+      <!-- Interaktif Once / Sonra Karsilastirma -->
+      <div class="card glass no-print">
         <div class="card-head">
           <h2>🔍 İnteraktif Karşılaştırma (Önce / Sonra)</h2>
           <div class="compare-picks">
@@ -209,44 +273,113 @@
         </div>
       </div>
 
-      <!-- 8 Adımlı Hesaplama Galerisi -->
+      <!-- 9 Adimli Seffaf Hesaplama Galerisi -->
       <div class="card glass">
         <div class="card-head">
           <h2>🧠 Şeffaf Hesaplama Adımları</h2>
-          <span class="badge">Büyütmek için görsele tıkla</span>
+          <span class="badge no-print">Görsele tıkla: büyüt &middot; &lt;/&gt; Kod: matematiği gör</span>
         </div>
         <div id="stepsGrid" class="steps-grid"></div>
       </div>
 
-      <!-- Sayısal İz -->
-      <details class="card glass trace-box">
+      <!-- Sayisal Iz -->
+      <details class="card glass trace-box" open>
         <summary>🧾 Sayısal İz — Ara Değerler, FFT Tepeleri ve Adım Süreleri</summary>
         <div id="traceContent" class="trace-content"></div>
       </details>
     </section>
   </main>
 
-  <footer class="footer">
+  <footer class="footer no-print">
     <span>Screen Scratch Fourier &middot; Saf NumPy (OpenCV / SciPy / scikit-image / np.fft yok)</span>
   </footer>
 
-  <!-- Tam Ekran İnceleme Modalı -->
-  <div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+  <!-- Mobil Alt Gezinme Cubugu -->
+  <nav class="mobile-nav no-print" aria-label="Mobil gezinme">
+    <button type="button" class="mnav-btn active" data-target="secHome"><span>🏠</span>Giriş</button>
+    <button type="button" class="mnav-btn" data-target="secAnalyze"><span>🔬</span>Analiz</button>
+    <button type="button" class="mnav-btn" data-target="secHistory"><span>🕘</span>Geçmiş</button>
+    <button type="button" class="mnav-btn" id="mnavQr"><span>📱</span>Mobil QR</button>
+  </nav>
+
+  <!-- Tam Ekran Adim Inceleme & Kod Modali -->
+  <div id="modal" class="modal hidden no-print" role="dialog" aria-modal="true">
     <div class="modal-inner">
       <div class="modal-bar">
         <strong id="modalTitle"></strong>
         <div class="modal-btns">
+          <button id="modalTabImg" class="btn ghost sm">🖼️ Görsel</button>
+          <button id="modalTabCode" class="btn ghost sm">&lt;/&gt; Kod &amp; Formül</button>
           <button id="modalPrev" class="icon-btn" title="Önceki (←)">←</button>
           <button id="modalNext" class="icon-btn" title="Sonraki (→)">→</button>
           <a id="modalDownload" class="icon-btn" download="adim.png" title="İndir">⬇️</a>
           <button id="modalClose" class="icon-btn" aria-label="Kapat">✕</button>
         </div>
       </div>
-      <img id="modalImg" alt="Büyütülmüş adım görseli" />
-      <p id="modalCaption"></p>
+      <div id="modalImgPane">
+        <img id="modalImg" alt="Büyütülmüş adım görseli" />
+        <p id="modalCaption"></p>
+      </div>
+      <div id="modalCodePane" class="code-pane hidden">
+        <div id="modalFormula" class="code-formula"></div>
+        <pre><code id="modalCode"></code></pre>
+      </div>
     </div>
   </div>
 
-  <script src="/app.js?v=2"></script>
+  <!-- Canli Kamera Vizoru Modali -->
+  <div id="cameraModal" class="modal hidden no-print" role="dialog" aria-modal="true">
+    <div class="modal-inner">
+      <div class="modal-bar">
+        <strong>🎥 Canlı Kamera Vizörü</strong>
+        <button id="cameraClose" class="icon-btn" aria-label="Kapat">✕</button>
+      </div>
+      <div class="camera-stage">
+        <video id="cameraVideo" autoplay playsinline muted></video>
+        <div class="camera-guide" aria-hidden="true"><span>Ekran yüzeyini bu çerçeveye hizala</span></div>
+      </div>
+      <div class="camera-actions">
+        <button id="cameraCapture" class="btn primary">📸 Fotoğraf Çek</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Kirpma (ROI) Modali -->
+  <div id="cropModal" class="modal hidden no-print" role="dialog" aria-modal="true">
+    <div class="modal-inner">
+      <div class="modal-bar">
+        <strong>✂️ Ekran Bölgesini Kırp (ROI)</strong>
+        <button id="cropClose" class="icon-btn" aria-label="Kapat">✕</button>
+      </div>
+      <p class="hint-center">Yalnızca ekran yüzeyini seçmek için görsel üzerinde dikdörtgen çiz.</p>
+      <div class="crop-stage">
+        <canvas id="cropCanvas"></canvas>
+      </div>
+      <div class="camera-actions">
+        <button id="cropReset" class="btn ghost">Sıfırla</button>
+        <button id="cropApply" class="btn primary">Seçili Alanı Uygula</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobil QR Modali -->
+  <div id="qrModal" class="modal hidden no-print" role="dialog" aria-modal="true">
+    <div class="modal-inner sm">
+      <div class="modal-bar">
+        <strong>📱 Telefondan Bağlan (Aynı Wi-Fi)</strong>
+        <button id="qrClose" class="icon-btn" aria-label="Kapat">✕</button>
+      </div>
+      <div class="qr-body">
+        <img id="qrImg" class="qr-img" alt="Mobil bağlantı QR kodu" />
+        <div class="qr-url-row">
+          <code id="qrUrl">...</code>
+          <button id="qrCopy" class="btn ghost sm">Kopyala</button>
+        </div>
+        <p class="hint-center">Telefonun ve bilgisayarın aynı Wi-Fi ağında olmalıdır. Açıldığında arka kamerayla ekran fotoğrafı çekebilirsin.</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js?v=3"></script>
 </body>
 </html>

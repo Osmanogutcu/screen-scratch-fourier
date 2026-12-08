@@ -23,13 +23,24 @@ def test_presets():
     assert data["default"] == "hybrid"
 
 
-def test_demo():
-    r = client.post("/api/demo", data={"seed": 42, "grid_angle": 0})
+def test_network():
+    r = client.get("/api/network")
     assert r.status_code == 200
     data = r.json()
-    assert len(data["images"]) >= 8
+    assert "ip" in data and data["url"].startswith("http://")
+
+
+def test_demo_and_overrides():
+    r = client.post("/api/demo", data={"seed": 42, "grid_angle": 0, "notch_d0": 4.5, "high_k": 1.3})
+    assert r.status_code == 200
+    data = r.json()
+    assert len(data["images"]) >= 9
+    assert "magnitude_peaks" in data["images"]
     assert data["metrics"]["Tol_F1"] > 0.8
-    assert "trace" in data and data["trace"]["n_peaks"] > 0
+    assert data["trace"]["notch_d0"] == 4.5
+
+    bad = client.post("/api/demo", data={"seed": 42, "notch_d0": 99.0})
+    assert bad.status_code == 400
 
 
 def test_analyze_valid_and_corrupt():
@@ -41,6 +52,7 @@ def test_analyze_valid_and_corrupt():
     assert r.status_code == 200
     data = r.json()
     assert "damage" in data and "trace" in data and "overlay" in data["images"]
+    assert "magnitude_peaks" in data["images"]
 
     bad = client.post("/api/analyze", files={"file": ("bad.png", b"not-an-image", "image/png")})
     assert bad.status_code == 400
