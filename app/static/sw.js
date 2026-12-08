@@ -1,4 +1,4 @@
-const CACHE_NAME = "scratch-fourier-v4";
+const CACHE_NAME = "scratch-fourier-v5";
 const SHELL_ASSETS = [
   "/",
   "/index.html",
@@ -27,7 +27,7 @@ self.addEventListener("activate", (event) => {
   self.clients.claim();
 });
 
-// Network-first: sunucu acikken her zaman en guncel arayuzu getir, cevrimdisinda onbellekten sun
+// Network-first: sunucu acikken her zaman guncel dosyayi getir; cevrimdisinda guvenli Response don
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
@@ -38,10 +38,15 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(
     fetch(event.request)
       .then((res) => {
-        const copy = res.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        }
         return res;
       })
-      .catch(() => caches.match(event.request))
+      .catch(async () => {
+        const hit = await caches.match(event.request, { ignoreSearch: true });
+        return hit || new Response("Sunucu cevrimdisi", { status: 503, statusText: "Offline" });
+      })
   );
 });
