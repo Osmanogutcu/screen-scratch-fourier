@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Screen Scratch Fourier — Proje Sunumu</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --card: #0f172a;
+      --border: rgba(148, 163, 184, 0.2);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent2: #818cf8;
+      --good: #34d399;
+      --warn: #fbbf24;
+      --danger: #f87171;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; height: 100%;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg); color: var(--text);
+      overflow: hidden;
+    }
+    .deck { width: 100vw; height: 100vh; position: relative; }
+    .slide {
+      position: absolute; inset: 0;
+      padding: 3.2rem 4.5rem 4.5rem;
+      display: none; flex-direction: column; justify-content: center;
+      background:
+        radial-gradient(circle at 12% 15%, rgba(56,189,248,0.12), transparent 38%),
+        radial-gradient(circle at 88% 85%, rgba(129,140,248,0.12), transparent 38%),
+        linear-gradient(to right, rgba(148,163,184,0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148,163,184,0.04) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+    }
+    .slide.active { display: flex; }
+    .eyebrow { font-size: 0.85rem; letter-spacing: 0.14em; font-weight: 700; color: var(--accent); text-transform: uppercase; margin-bottom: 0.6rem; }
+    h1 { font-size: clamp(2.1rem, 4.4vw, 3.4rem); margin: 0 0 0.8rem; line-height: 1.12; }
+    h2 { font-size: clamp(1.6rem, 3vw, 2.35rem); margin: 0 0 1.2rem; line-height: 1.2; }
+    h3 { font-size: 1.1rem; margin: 0 0 0.45rem; color: var(--accent); }
+    p { color: var(--muted); font-size: 1.08rem; line-height: 1.55; margin: 0 0 0.9rem; }
+    .grad { background: linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.4rem; align-items: start; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.1rem; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+    .box {
+      background: rgba(15, 23, 42, 0.86);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.15rem 1.3rem;
+    }
+    ul { margin: 0; padding-left: 1.25rem; color: var(--text); font-size: 1.02rem; line-height: 1.65; }
+    li { margin-bottom: 0.35rem; }
+    li span { color: var(--muted); }
+    .formula {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.96rem;
+      background: rgba(56,189,248,0.1);
+      border: 1px solid rgba(56,189,248,0.3);
+      color: var(--accent);
+      padding: 0.7rem 0.95rem;
+      border-radius: 10px;
+      margin: 0.6rem 0;
+      white-space: pre-wrap;
+    }
+    .kpi { text-align: center; padding: 1.2rem; }
+    .kpi strong { display: block; font-size: 2.3rem; font-weight: 800; color: var(--accent); }
+    .kpi.good strong { color: var(--good); }
+    .kpi span { font-size: 0.9rem; color: var(--muted); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.98rem; margin-top: 0.4rem; }
+    th, td { padding: 0.6rem 0.8rem; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--accent); font-weight: 700; }
+    .good-txt { color: var(--good); font-weight: 700; }
+    .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin: 1.2rem 0; }
+    .flow-step {
+      flex: 1 1 150px;
+      background: rgba(15,23,42,0.9);
+      border: 1px solid rgba(56,189,248,0.35);
+      border-radius: 12px;
+      padding: 0.9rem;
+    }
+    .flow-step b { display: block; font-size: 0.78rem; color: var(--accent); margin-bottom: 0.25rem; }
+    .flow-step strong { font-size: 0.98rem; }
+    .flow-step small { display: block; color: var(--muted); font-size: 0.8rem; margin-top: 0.25rem; }
+    .arrow { font-size: 1.3rem; color: var(--muted); }
+    .panel-img {
+      width: 100%; max-height: 62vh; object-fit: contain;
+      border-radius: 12px; border: 1px solid var(--border); background: #000;
+    }
+    .pair-imgs { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .pair-imgs figure { margin: 0; text-align: center; }
+    .pair-imgs img { width: 100%; max-height: 44vh; object-fit: contain; border-radius: 10px; border: 1px solid var(--border); }
+    .pair-imgs figcaption { font-size: 0.85rem; color: var(--muted); margin-top: 0.4rem; }
+    .pill {
+      display: inline-block; padding: 0.25rem 0.7rem; border-radius: 999px;
+      font-size: 0.82rem; font-weight: 700; margin-right: 0.4rem;
+      background: rgba(56,189,248,0.14); color: var(--accent); border: 1px solid rgba(56,189,248,0.3);
+    }
+    .pill.good { background: rgba(52,211,153,0.14); color: var(--good); border-color: rgba(52,211,153,0.3); }
+    .pill.warn { background: rgba(251,191,36,0.14); color: var(--warn); border-color: rgba(251,191,36,0.3); }
+    .pill.danger { background: rgba(248,113,113,0.14); color: var(--danger); border-color: rgba(248,113,113,0.3); }
+    .controls {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0.75rem 2rem;
+      background: rgba(7, 11, 20, 0.88);
+      border-top: 1px solid var(--border);
+      z-index: 20;
+    }
+    .controls button {
+      background: var(--card); color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 0.45rem 0.9rem; font-weight: 600; cursor: pointer;
+    }
+    .controls button:hover { border-color: var(--accent); color: var(--accent); }
+    .progress { height: 4px; background: var(--accent); position: fixed; top: 0; left: 0; transition: width 0.2s; z-index: 30; }
+    .counter { font-family: ui-monospace, monospace; font-size: 0.9rem; color: var(--muted); }
+    @media print {
+      html, body { overflow: visible; height: auto; }
+      .deck { height: auto; }
+      .slide { position: relative; display: flex !important; page-break-after: always; min-height: 100vh; }
+      .controls, .progress { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div id="progress" class="progress"></div>
+  <div class="deck" id="deck">
+
+    <!-- SLAYT 1: KAPAK -->
+    <section class="slide active">
+      <div class="eyebrow">GÖRÜNTÜ İŞLEME VE SİNYAL ANALİZİ PROJESİ</div>
+      <h1><span class="grad">Screen Scratch Fourier</span><br/>Ekran Yüzey Çizik Tespit Sistemi</h1>
+      <p style="max-width: 68ch; font-size: 1.2rem;">
+        Piksel ızgarası ve moiré desenlerini <strong>Fourier alanında</strong> bastıran,
+        hiçbir "kara kutu" görüntü işleme kütüphanesi kullanmadan <strong>%100 saf NumPy</strong> ile geliştirilmiş
+        şeffaf çizik tespit hattı, web arayüzü ve mobil PWA.
+      </p>
+      <div style="margin-top: 1.4rem;">
+        <span class="pill">Açık Cooley–Tukey FFT</span>
+        <span class="pill">Çok Ölçekli Gabor + Sato</span>
+        <span class="pill good">24 / 24 Referans Testi</span>
+        <span class="pill">FastAPI + Mobil PWA</span>
+      </div>
+      <p style="margin-top: 2.2rem; font-size: 0.95rem;">
+        <strong>Hazırlayan:</strong> Osman Öğütçü &nbsp;&middot;&nbsp;
+        <strong>GitHub:</strong> github.com/Osmanogutcu/screen-scratch-fourier
+      </p>
+    </section>
+
+    <!-- SLAYT 2: PROBLEM TANIMI -->
+    <section class="slide">
+      <div class="eyebrow">01 &middot; PROBLEM VE MOTİVASYON</div>
+      <h2>Ekran Fotoğrafında Çizik Bulmak Neden Zordur?</h2>
+      <div class="grid-2">
+        <div class="box">
+          <h3>Bozucu Fiziksel Etkiler</h3>
+          <ul>
+            <li><strong>Piksel Izgarası:</strong> <span>Ekran pikselleri arasındaki düzenli çizgiler, çizikle aynı kalınlık ve koyulukta görünür.</span></li>
+            <li><strong>Moiré Deseni:</strong> <span>Kamera sensörü ile ekran ızgarası arasındaki girişimden doğan dalgalı şeritler.</span></li>
+            <li><strong>Düzensiz Aydınlatma:</strong> <span>Parlama (glare) ve köşe kararması (vinyet) tek bir eşikle ayrımı imkânsız kılar.</span></li>
+            <li><strong>İnce &amp; Eğri Çizikler:</strong> <span>1 px kalınlığında, soluk ve farklı açılarda uzanan kusurlar gürültüde kaybolur.</span></li>
+          </ul>
+        </div>
+        <div class="pair-imgs">
+          <figure>
+            <img src="../app/static/showcase/before.jpg" alt="Ham görüntü" />
+            <figcaption>Ham görüntü: ızgara + parlama + moiré + çizikler</figcaption>
+          </figure>
+          <figure>
+            <img src="../app/static/showcase/after.jpg" alt="Tespit çıktısı" />
+            <figcaption>Sistem çıktısı: yeşil=TP, kırmızı=FP, mavi=FN</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLAYT 3: TEMEL FİKİR VE ŞEFFAF HESAPLAMA -->
+    <section class="slide">
+      <div class="eyebrow">02 &middot; TEMEL FİKİR</div>
+      <h2>İki Temel Mühendislik İlkesi</h2>
+      <div class="grid-2">
+        <div class="box">
+          <h3>1. Periyodik vs. Periyodik Olmayan Ayrımı</h3>
+          <p>Uzay alanında çizik ve ızgara birbirine çok benzer. Ancak <strong>2B Fourier dönüşümünde</strong>:</p>
+          <ul>
+            <li>Düzenli ızgara ve moiré → <strong>keskin parlak noktalar</strong> (ayrık tepeler).</li>
+            <li>Düzensiz çizikler → <strong>yayılmış spektral enerji</strong>.</li>
+          </ul>
+          <p style="margin-top:0.6rem;">Tepeleri otomatik bulup Gaussian Notch ile sildiğimizde ızgara yok olur, çizikler korunur.</p>
+        </div>
+        <div class="box">
+          <h3>2. "Kara Kutu" Yok — %100 Saf NumPy</h3>
+          <p>Üretim kodunda (<code>src/</code>, <code>app/</code>, <code>main.py</code>) <strong>OpenCV, SciPy, scikit-image ve hatta hazır <code>np.fft</code> yasaktır</strong>.</p>
+          <ul>
+            <li><code>src/npfft.py</code>: Açık Cooley–Tukey radix-2 &amp; Bluestein FFT.</li>
+            <li><code>src/npimg.py</code>: Gabor, Sato Hessian, morfoloji, medyan, union-find, Zhang–Suen iskelet, Otsu/histerezis.</li>
+            <li><code>tests/</code>: Referans kütüphanelerle birebir eşdeğerlik kanıtı (<strong>24/24 test</strong>).</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLAYT 4: SİSTEM MİMARİSİ -->
+    <section class="slide">
+      <div class="eyebrow">03 &middot; SİSTEM MİMARİSİ</div>
+      <h2>Uçtan Uca 5 Aşamalı Görüntü İşleme Hattı</h2>
+      <div class="flow">
+        <div class="flow-step"><b>ADIM 01</b><strong>Moisan PSD</strong><small>Kenar süreksizliğini periyodik bileşenden ayırır</small></div>
+        <div class="arrow">→</div>
+        <div class="flow-step"><b>ADIM 02</b><strong>2B FFT + Notch</strong><small>Hibrit tepe bulma + yinelemeli Gaussian notch</small></div>
+        <div class="arrow">→</div>
+        <div class="flow-step"><b>ADIM 03</b><strong>Homomorfik</strong><small>Log alanında parlama ve vinyet düzeltme</small></div>
+        <div class="arrow">→</div>
+        <div class="flow-step"><b>ADIM 04</b><strong>Gabor + Sato</strong><small>12 yönlü çok ölçekli füzyon + CFAR</small></div>
+        <div class="arrow">→</div>
+        <div class="flow-step"><b>ADIM 05</b><strong>Histerezis</strong><small>Şekil filtresi, medyan inceltme, iskelet</small></div>
+      </div>
+      <div class="box" style="margin-top:0.6rem;">
+        <h3>Neden Notch, Homomorfik Filtreden Önce?</h3>
+        <p style="margin:0;">
+          Homomorfik filtredeki <code>log(I)</code> dönüşümü doğrusal olmayan bir işlemdir; ızgarayı parlama ile çarpıp
+          yeni karışım harmonikleri üretir. Önce ızgarayı temizleyip sonra homomorfik düzeltme uygulamak
+          düz ızgarada Tol-F1 skorunu <strong>0.92 → 0.98</strong> bandına taşıdı.
+        </p>
+      </div>
+    </section>
+
+    <!-- SLAYT 5: AÇIK FOURIER DÖNÜŞÜMÜ -->
+    <section class="slide">
+      <div class="eyebrow">04 &middot; AÇIK FOURIER ÇEKİRDEĞİ (src/npfft.py)</div>
+      <h2>Cooley–Tukey Radix-2, Bluestein ve Moisan PSD</h2>
+      <div class="grid-2">
+        <div class="box">
+          <h3>Cooley–Tukey (N = 2ᵖ) &amp; Bluestein (Keyfi N)</h3>
+          <div class="formula">X[k] = Σ x[n] · exp(−2πi·n·k / N)
+Kelebek: u = a[j], t = wʲ · a[j+m]
+         a[j] = u + t,  a[j+m] = u − t</div>
+          <ul>
+            <li>512×512 2B FFT: <strong>~102 ms</strong>, <code>np.fft</code> ile bağıl hata <strong>9.5×10⁻¹⁶</strong>.</li>
+            <li>Ters dönüşüm: <code>x = conj(FFT(conj(X))) / N</code>.</li>
+            <li>Keyfi boyutlar için Bluestein chirp-z konvolüsyonu.</li>
+          </ul>
+        </div>
+        <div class="box">
+          <h3>Açılı Izgara Sorunu ve Moisan PSD</h3>
+          <p>Döndürülmüş ızgarada (12°/30°/45°) karşı kenarlar örtüşmediği için FFT'de spektral sızıntı oluşur.</p>
+          <div class="formula">u = p (periyodik) + s (düzgün)
+Notch yalnızca p'ye uygulanır;
+s yumuşatılıp (G_σ * s) geri eklenir.</div>
+          <p style="margin:0;">Sonuç: 45° açılı ızgarada Tol-F1 <strong>0.73 → 0.97</strong>'ye yükseldi.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLAYT 6: TEPE TESPİTİ VE YİNELEMELİ NOTCH -->
+    <section class="slide">
+      <div class="eyebrow">05 &middot; OTOMATİK NOTCH FİLTRELEME</div>
+      <h2>Hibrit Tepe Tespiti ve Yinelemeli Bastırma</h2>
+      <div class="grid-2">
+        <div class="box">
+          <h3>Nasıl Çalışır?</h3>
+          <ul>
+            <li><strong>Adaptif Top-Hat:</strong> Spektrumdan 9×9 morfolojik açma ile yerel arka plan çıkarılır; <code>μ + k·σ</code> üzerindeki nokta tepeler bulunur.</li>
+            <li><strong>Hibrit Birleşim:</strong> Merkezden uzak çok geniş temel ızgara tepelerinin kaçmaması için global eşikle birleştirilir.</li>
+            <li><strong>Yinelemeli Notch (3 tur):</strong> Moiré gibi sızıntılı tepelerin komşu hücreleri de ardışık turlarda temizlenir.</li>
+          </ul>
+        </div>
+        <div class="box">
+          <h3>Gaussian Notch Formülü</h3>
+          <div class="formula">H(u,v) = ∏ [1 − exp(−d₁² / 2d₀²)] · [1 − exp(−d₂² / 2d₀²)]</div>
+          <p>Her tespit edilen <code>(pᵣ, p꜀)</code> tepesiyle birlikte eşlenik simetriği <code>(H−pᵣ, W−p꜀)</code> de bastırılır. Hesap yalnızca <code>4·d₀</code> penceresinde yapılır.</p>
+          <p style="margin:0;"><strong>Şeffaflık:</strong> Web arayüzünde tespit edilen tüm tepeler FFT spektrumu üzerinde halkalarla gösterilir.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLAYT 7: ÇİZGİ GÜÇLENDİRME -->
+    <section class="slide">
+      <div class="eyebrow">06 &middot; ÇOK ÖLÇEKLİ ÇİZGİ GÜÇLENDİRME</div>
+      <h2>Gabor Bankası + Sato Hessian Füzyonu</h2>
+      <div class="grid-3">
+        <div class="box">
+          <h3>12 Yönlü Gabor</h3>
+          <p>0°–165° arası 15° adımla, 2 ölçekte (<code>σ=1.5, 2.5</code>), sıfır ortalamalı çekirdekler.</p>
+          <p>Üzerine 15 px <strong>yönlü doğrusal açma</strong> ile kısa gürültü noktaları elenir.</p>
+        </div>
+        <div class="box">
+          <h3>Sato Hessian (Ridge)</h3>
+          <div class="formula">R = max_σ  σ² · max(λ₁, 0)</div>
+          <p>4 ölçekte (<code>σ=1.0..3.0</code>) Gauss türevli Hessian özdeğerleriyle 1 px ince çizikleri dahi yakalar.</p>
+        </div>
+        <div class="box">
+          <h3>Füzyon + CFAR</h3>
+          <div class="formula">F = √(R_gabor · R_sato)
+Y = F / (G₃₂*F + 0.5·F̄)</div>
+          <p>Geometrik ortalama yalnızca iki dedektörün hemfikir olduğu pikselleri güçlendirir; yerel normalizasyon kenar kalıntısını bastırır.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLAYT 8: SEGMENTASYON VE KALİTE KARARI -->
+    <section class="slide">
+      <div class="eyebrow">07 &middot; SEGMENTASYON VE MUAYENE KARARI</div>
+      <h2>Histerezis, Şekil Filtresi ve PASS / WARN / FAIL</h2>
+      <div class="grid-2">
+        <div class="box">
+          <h3>Segmentasyon Zinciri</h3>
+          <ul>
+            <li><strong>Otsu + Histerezis:</strong> Güçlü çekirdek piksellere (<code>1.4·Otsu</code>) bağlı zayıf çizik uzantıları (<code>0.65·Otsu</code>) kopmadan korunur.</li>
+            <li><strong>Vektörize Şekil Filtresi:</strong> Kovaryans elips eksenleri + Zhang–Suen iskelet uzunluğu ile kısa/yuvarlak lekeler elenir.</li>
+            <li><strong>Yoğunluk İnceltme:</strong> 15×15 yerel medyandan en az 4 birim koyu gerçek çizik pikselleri tutulur.</li>
+          </ul>
+        </div>
+        <div class="box">
+          <h3>Otomatik Kalite Kararı</h3>
+          <p style="margin-bottom:0.8rem;">Endüstriyel muayene akışı için her görüntü otomatik sınıflandırılır:</p>
+          <p><span class="pill good">PASS</span> <strong>Sağlam:</strong> Önemli çizik yok (hasar &lt; %0.05).</p>
+          <p><span class="pill warn">WARN</span> <strong>İnceleme:</strong> Hafif çizikler (&lt; %0.50 ve &lt; 4 çizik).</p>
+          <p><span class="pill danger">FAIL</span> <strong>Hasarlı (Ret):</strong> Eşik aşıldı.</p>
+          <p style="margin-top:0.8rem; font-size:0.92rem;">Ayrıca toplam uzunluk (px), ortalama genişlik ve bağımsız çizik sayısı raporlanır.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLAYT 9: GÖRSEL PANEL -->
+    <section class="slide">
+      <div class="eyebrow">08 &middot; ÖRNEK ÇIKTI</div>
+      <h2>8 Adımlı Şeffaf Analiz Paneli (seed=42)</h2>
+      <img class="panel-img" src="../assets/analiz_paneli.jpg" alt="8 adımlı analiz paneli" />
+    </section>
+
+    <!-- SLAYT 10: DENEYSEL SONUÇLAR -->
+    <section class="slide">
+      <div class="eyebrow">09 &middot; DENEYSEL DEĞERLENDİRME</div>
+      <h2>İlk Sürüm vs. Saf NumPy Hibrit Hat</h2>
+      <div class="grid-4" style="margin-bottom:1.1rem;">
+        <div class="box kpi good"><strong>0.981</strong><span>Tol-F1 (0°, 20 test)</span></div>
+        <div class="box kpi"><strong>0.641</strong><span>Kesin IoU (0°)</span></div>
+        <div class="box kpi good"><strong>0.971</strong><span>Tol-F1 (45° açılı)</span></div>
+        <div class="box kpi"><strong>24 / 24</strong><span>Geçen Test</span></div>
+      </div>
+      <div class="grid-2">
+        <div class="box">
+          <h3>Düz Izgara (0°, 20 Ayrı Test Numunesi)</h3>
+          <table>
+            <tr><th>Yöntem</th><th>IoU</th><th>F1</th><th>Tol-F1 (≤2 px)</th></tr>
+            <tr><td>Legacy (ilk sürüm)</td><td>0.262</td><td>0.412</td><td>0.593 ± 0.106</td></tr>
+            <tr><td>Gabor (hızlı)</td><td>0.634</td><td>0.774</td><td>0.972 ± 0.024</td></tr>
+            <tr><td><strong>Hybrid (Gabor+Sato)</strong></td><td class="good-txt">0.641</td><td class="good-txt">0.780</td><td class="good-txt">0.981 ± 0.018</td></tr>
+          </table>
+        </div>
+        <div class="box">
+          <h3>Çok Açılı Dayanıklılık (6 Test / Açı)</h3>
+          <table>
+            <tr><th>Izgara Açısı</th><th>Legacy Tol-F1</th><th>Hybrid Tol-F1</th></tr>
+            <tr><td>0° (Düz)</td><td>0.612</td><td class="good-txt">0.975</td></tr>
+            <tr><td>12° (Açılı)</td><td>0.632</td><td class="good-txt">0.874</td></tr>
+            <tr><td>30° (Açılı)</td><td>0.629</td><td class="good-txt">0.942</td></tr>
+            <tr><td>45° (Açılı)</td><td>0.587</td><td class="good-txt">0.966</td></tr>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLAYT 11: WEB VE MOBİL PWA -->
+    <section class="slide">
+      <div class="eyebrow">10 &middot; ÜRÜNLEŞTİRME</div>
+      <h2>Web Uygulaması, Mobil PWA ve Dağıtım</h2>
+      <div class="grid-2">
+        <div class="box">
+          <h3>Web &amp; Mobil Özellikleri</h3>
+          <ul>
+            <li><strong>FastAPI + PWA:</strong> Tek kod tabanıyla masaüstü web ve mobil uygulama deneyimi.</li>
+            <li><strong>Canlı Kamera + ROI Kırpma:</strong> Telefonda ekran yüzeyini çerçeveden ayırarak analiz.</li>
+            <li><strong>İnteraktif Karşılaştırma:</strong> Önce/Sonra kaydırıcısı ve 9 adımlı büyütülebilir galeri.</li>
+            <li><strong>Şeffaflık Paneli:</strong> Canlı parametre kaydırıcıları, her adımda <code>&lt;/&gt; Kod &amp; Formül</code> ve sayısal iz.</li>
+            <li><strong>Toplu Analiz + Rapor:</strong> 20 fotoğrafa kadar batch muayene, CSV, JSON ve yazdırılabilir PDF rapor.</li>
+          </ul>
+        </div>
+        <div class="box">
+          <h3>Çalıştırma &amp; Yayın</h3>
+          <div class="formula"># Yerel (Windows tek tık):
+baslat.bat
+
+# Docker (Render / Railway / Fly.io):
+docker build -t screen-scratch-fourier .
+docker run -p 8000:8000 screen-scratch-fourier</div>
+          <p style="margin:0;">Aynı Wi-Fi'da üst bardaki <strong>Mobil QR</strong> ile telefon doğrudan bağlanır. Docker imajı yalnızca <code>numpy + fastapi + pillow</code> içerir.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLAYT 12: SINIRLAMALAR VE KAPANIŞ -->
+    <section class="slide">
+      <div class="eyebrow">11 &middot; DEĞERLENDİRME VE GELECEK ÇALIŞMALAR</div>
+      <h2>Sınırlamalar, Yol Haritası ve Teşekkürler</h2>
+      <div class="grid-2">
+        <div class="box">
+          <h3>Bilinen Sınırlamalar</h3>
+          <ul>
+            <li>Deneysel metrikler <strong>sentetik veri setinde</strong> ölçülmüştür; gerçek kamera fotoğraflarında odak/yansıma için ince ayar gerekebilir.</li>
+            <li>Piksel ızgarasına <strong>tam paralel</strong> uzanan çok uzun düz çizikler notch filtresinde kısmen zayıflayabilir.</li>
+            <li>Açık Cooley–Tukey FFT saf Python/NumPy olduğu için C++ kütüphanelere göre biraz daha yavaştır (~2–7 sn / 512²).</li>
+          </ul>
+        </div>
+        <div class="box">
+          <h3>Gelecek Çalışmalar</h3>
+          <ul>
+            <li>Gerçek telefon/monitör ekranlarından etiketli veri seti toplayıp alan doğrulaması yapmak.</li>
+            <li>Bulut HTTPS yayını ile telefonlarda tam çevrimdışı PWA kurulumu.</li>
+            <li>Çizik derinliği/şiddeti için hafif bir sınıflandırıcı eklemek.</li>
+          </ul>
+          <p style="margin-top:1.1rem; color:var(--accent); font-weight:700; font-size:1.15rem;">Dinlediğiniz için teşekkürler — Sorularınız?</p>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <div class="controls">
+    <div>
+      <button id="prevBtn">← Önceki</button>
+      <button id="nextBtn">Sonraki →</button>
+      <button id="fsBtn">⛶ Tam Ekran (F)</button>
+      <button id="printBtn">🖨️ PDF Kaydet</button>
+    </div>
+    <div id="counter" class="counter">1 / 12</div>
+  </div>
+
+  <script>
+    const slides = [...document.querySelectorAll(".slide")];
+    let idx = 0;
+    const progress = document.getElementById("progress");
+    const counter = document.getElementById("counter");
+    function show(n) {
+      idx = Math.max(0, Math.min(slides.length - 1, n));
+      slides.forEach((s, i) => s.classList.toggle("active", i === idx));
+      progress.style.width = `${((idx + 1) / slides.length) * 100}%`;
+      counter.textContent = `${idx + 1} / ${slides.length}`;
+    }
+    document.getElementById("prevBtn").onclick = () => show(idx - 1);
+    document.getElementById("nextBtn").onclick = () => show(idx + 1);
+    document.getElementById("printBtn").onclick = () => window.print();
+    document.getElementById("fsBtn").onclick = () => {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+      else document.exitFullscreen?.();
+    };
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") show(idx + 1);
+      if (e.key === "ArrowLeft" || e.key === "PageUp") show(idx - 1);
+      if (e.key.toLowerCase() === "f") document.getElementById("fsBtn").click();
+    });
+    show(0);
+  </script>
+</body>
+</html>
