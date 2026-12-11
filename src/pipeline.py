@@ -39,7 +39,7 @@ class PipelineConfig:
     response_norm_c: float = 0.5
     # Segmentasyon: "sauvola" | "hysteresis"
     segmenter: str = "hysteresis"
-    low_k: float = 0.5
+    low_k: float = 0.65
     high_k: float = 1.4
     min_length: float = 15.0
     min_elongation: float = 3.0

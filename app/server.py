@@ -11,15 +11,17 @@ from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.staticfiles import StaticFiles
 
 from src import npimg
-from src.evaluator import analyze_damage, compute_academic_metrics, compute_tolerance_metrics
+from src.evaluator import (analyze_damage, classify_quality,
+                           compute_academic_metrics, compute_tolerance_metrics)
 from src.pipeline import PRESETS, PipelineConfig, run_pipeline
 from src.synthetic import generate_screen_sample
 from src.visualize import annotate_fft_peaks, apply_colormap, error_overlay
 
 MAX_UPLOAD_BYTES = 15 * 1024 * 1024  # 15 MB
+MAX_BATCH_FILES = 20
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
-app = FastAPI(title="Ekran Cizik Analizi", version="2.0.0")
+app = FastAPI(title="Ekran Cizik Analizi", version="2.1.0")
 
 
 @app.middleware("http")
@@ -36,6 +38,15 @@ def _to_png_data_url(arr: np.ndarray) -> str:
     img.save(buf, format="PNG")
     b64 = base64.b64encode(buf.getvalue()).decode("ascii")
     return f"data:image/png;base64,{b64}"
+
+
+def _to_thumb_data_url(arr: np.ndarray, size: int = 160) -> str:
+    img = Image.fromarray(arr.astype(np.uint8)).convert("RGB")
+    img.thumbnail((size, size))
+    buf = io.BytesIO()
+    img.save(buf, format="JPEG", quality=80)
+    b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+    return f"data:image/jpeg;base64,{b64}"
 
 
 def _resize_max_side(gray: np.ndarray, max_side: int) -> np.ndarray:
@@ -77,6 +88,7 @@ def _apply_overrides(
 
 def _pack_response(out: dict, gt: np.ndarray | None = None) -> dict:
     damage = analyze_damage(out["mask"], out["skeleton"])
+    quality = classify_quality(damage)
     mag_u8 = npimg.normalize_minmax(out["magnitude"])
     images = {
         "gray": _to_png_data_url(out["gray"]),
@@ -92,6 +104,7 @@ def _pack_response(out: dict, gt: np.ndarray | None = None) -> dict:
     payload = {
         "size": [int(out["gray"].shape[0]), int(out["gray"].shape[1])],
         "damage": damage,
+        "quality": quality,
         "trace": out["trace"],
         "images": images,
     }
@@ -162,6 +175,60 @@ async def analyze(
     gray = _resize_max_side(gray, max_side)
     out = run_pipeline(gray, cfg)
     return _pack_response(out, gt=None)
+
+
+@app.post("/api/batch")
+async def batch_analyze(
+    files: list[UploadFile] = File(...),
+    preset: str = Form("hybrid"),
+    max_side: int = Form(768),
+    notch_d0: float | None = Form(None),
+    high_k: float | None = Form(None),
+    min_length: float | None = Form(None),
+    peak_k_sigma: float | None = Form(None),
+):
+    if preset not in PRESETS:
+        raise HTTPException(status_code=400, detail=f"Gecersiz preset: {preset}")
+    if not files:
+        raise HTTPException(status_code=400, detail="En az bir goruntu dosyasi yukleyin.")
+    if len(files) > MAX_BATCH_FILES:
+        raise HTTPException(status_code=400, detail=f"Tek seferde en fazla {MAX_BATCH_FILES} dosya analiz edilebilir.")
+
+    cfg = _apply_overrides(PRESETS[preset], notch_d0, high_k, min_length, peak_k_sigma)
+    results = []
+    counts = {"PASS": 0, "WARN": 0, "FAIL": 0, "ERROR": 0}
+
+    for f in files:
+        name = f.filename or "goruntu"
+        raw_bytes = await f.read()
+        if len(raw_bytes) > MAX_UPLOAD_BYTES:
+            counts["ERROR"] += 1
+            results.append({"filename": name, "error": "Dosya 15 MB sinirini asiyor."})
+            continue
+        try:
+            pil_img = Image.open(io.BytesIO(raw_bytes)).convert("RGB")
+        except (UnidentifiedImageError, OSError, ValueError):
+            counts["ERROR"] += 1
+            results.append({"filename": name, "error": "Goruntu okunamadi."})
+            continue
+
+        gray = _resize_max_side(npimg.rgb_to_gray(np.asarray(pil_img)), max_side)
+        out = run_pipeline(gray, cfg)
+        damage = analyze_damage(out["mask"], out["skeleton"])
+        quality = classify_quality(damage)
+        counts[quality["status"]] += 1
+        overlay = error_overlay(out["gray"], out["mask"], None)
+        results.append({
+            "filename": name,
+            "size": [int(out["gray"].shape[0]), int(out["gray"].shape[1])],
+            "damage": damage,
+            "quality": quality,
+            "time_ms": int(round(out["timings"]["total"] * 1000)),
+            "n_peaks": out["trace"]["n_peaks"],
+            "thumb": _to_thumb_data_url(overlay),
+        })
+
+    return {"preset": preset, "total": len(files), "summary": counts, "items": results}
 
 
 @app.post("/api/demo")

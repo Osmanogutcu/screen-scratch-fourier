@@ -66,3 +66,29 @@ def analyze_damage(binary_mask: np.ndarray, skeleton_mask: np.ndarray) -> dict:
         "Mean_Scratch_Width_px": round(float(mean_width), 2),
         "Independent_Scratch_Count": int(scratch_count),
     }
+
+
+def classify_quality(damage: dict, warn_pct: float = 0.05, fail_pct: float = 0.50,
+                     fail_count: int = 4) -> dict:
+    """Hasar metriklerine gore otomatik kalite muayene karari (PASS / WARN / FAIL)."""
+    pct = float(damage.get("Damage_Percentage", 0.0))
+    cnt = int(damage.get("Independent_Scratch_Count", 0))
+    length = int(damage.get("Total_Scratch_Length_px", 0))
+
+    if cnt == 0 or pct < warn_pct:
+        return {
+            "status": "PASS",
+            "label": "Sağlam (Geçti)",
+            "reason": f"Önemli çizik tespit edilmedi (hasar %{pct:.3f}).",
+        }
+    if pct < fail_pct and cnt < fail_count:
+        return {
+            "status": "WARN",
+            "label": "İnceleme Gerekli",
+            "reason": f"Hafif yüzey çizikleri mevcut ({cnt} çizik, %{pct:.3f}, {length} px).",
+        }
+    return {
+        "status": "FAIL",
+        "label": "Hasarlı (Ret)",
+        "reason": f"Eşik aşıldı ({cnt} bağımsız çizik, %{pct:.3f} hasar, {length} px uzunluk).",
+    }

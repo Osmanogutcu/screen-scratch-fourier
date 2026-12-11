@@ -1,0 +1,14 @@
+.venv/
+.git/
+.vscode/
+.pytest_cache/
+__pycache__/
+*.pyc
+data/raw/*
+data/processed/*
+tests/
+docs/
+assets/
+baslat.bat
+benchmark.py
+tune.py

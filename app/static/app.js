@@ -389,6 +389,14 @@ function renderResults(data, label = "") {
   currentData = data;
   const d = data.damage || {};
   const m = data.metrics || null;
+  const q = data.quality || null;
+  const qBanner = $("qualityBanner");
+  if (q && qBanner) {
+    qBanner.className = `quality-banner ${q.status}`;
+    qBanner.innerHTML = `<strong>[${q.status}] ${q.label}</strong><span>${q.reason}</span>`;
+  } else if (qBanner) {
+    qBanner.classList.add("hidden");
+  }
   $("printMeta").textContent = `${label || "Analiz"} · Tarih: ${new Date().toLocaleString("tr-TR")} · Boyut: ${(data.size || []).join("×")} px · Yöntem: ${selectedPreset}`;
 
   const cards = [
@@ -612,3 +620,79 @@ document.addEventListener("keydown", (e) => {
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => { navigator.serviceWorker.register("/sw.js").catch(() => {}); });
 }
+
+
+// Toplu Analiz (Batch)
+let batchFiles = [];
+let lastBatchData = null;
+const batchInput = $("batchInput"), batchCount = $("batchCount"), batchRunBtn = $("batchRunBtn");
+const batchSection = $("batchSection"), batchSummary = $("batchSummary"), batchTableBody = $("batchTableBody");
+
+batchInput.addEventListener("change", () => {
+  batchFiles = Array.from(batchInput.files || []);
+  batchCount.textContent = batchFiles.length ? `${batchFiles.length} dosya seçildi` : "Seçili dosya yok";
+  batchRunBtn.disabled = batchFiles.length === 0;
+});
+
+batchRunBtn.addEventListener("click", async () => {
+  if (!batchFiles.length) return;
+  batchRunBtn.disabled = true;
+  setStatus(`${batchFiles.length} fotoğraf toplu analiz ediliyor...`, { loading: true });
+  try {
+    const fd = new FormData();
+    batchFiles.forEach((f) => fd.append("files", f));
+    fd.append("preset", selectedPreset);
+    appendParams(fd);
+    const res = await fetch("/api/batch", { method: "POST", body: fd });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || `Sunucu hatası (${res.status})`);
+    lastBatchData = data;
+    const s = data.summary || {};
+    batchSummary.innerHTML = `
+      <span class="quality-pill PASS">PASS: ${s.PASS || 0}</span>
+      <span class="quality-pill WARN">WARN: ${s.WARN || 0}</span>
+      <span class="quality-pill FAIL">FAIL: ${s.FAIL || 0}</span>
+      ${s.ERROR ? `<span class="badge">Hata: ${s.ERROR}</span>` : ""}`;
+    batchTableBody.innerHTML = (data.items || []).map((it) => {
+      if (it.error) {
+        return `<tr><td>-</td><td>${it.filename}</td><td colspan="5">${it.error}</td></tr>`;
+      }
+      const q = it.quality, d = it.damage;
+      return `<tr>
+        <td><img class="batch-thumb" src="${it.thumb}" alt="" /></td>
+        <td><strong>${it.filename}</strong></td>
+        <td><span class="quality-pill ${q.status}">${q.status} · ${q.label}</span></td>
+        <td>${d.Damage_Percentage}%</td>
+        <td>${d.Independent_Scratch_Count}</td>
+        <td>${d.Total_Scratch_Length_px} px</td>
+        <td>${it.time_ms} ms</td>
+      </tr>`;
+    }).join("");
+    batchSection.classList.remove("hidden");
+    batchSection.scrollIntoView({ behavior: "smooth", block: "start" });
+    setStatus(`Toplu analiz tamamlandı (${data.total} dosya).`);
+  } catch (err) {
+    setStatus(`Toplu analiz hatası: ${err.message}`, { error: true });
+  } finally {
+    batchRunBtn.disabled = batchFiles.length === 0;
+  }
+});
+
+$("closeBatchBtn").addEventListener("click", () => batchSection.classList.add("hidden"));
+$("downloadBatchCsvBtn").addEventListener("click", () => {
+  if (!lastBatchData?.items?.length) return;
+  const header = ["filename", "status", "label", "damage_pct", "scratch_count", "length_px", "width_px", "time_ms"];
+  const rows = lastBatchData.items.map((it) =>
+    it.error
+      ? [it.filename, "ERROR", it.error, "", "", "", "", ""]
+      : [it.filename, it.quality.status, it.quality.label, it.damage.Damage_Percentage,
+         it.damage.Independent_Scratch_Count, it.damage.Total_Scratch_Length_px,
+         it.damage.Mean_Scratch_Width_px, it.time_ms]
+  );
+  const csv = [header, ...rows].map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "toplu_muayene_raporu.csv";
+  a.click();
+});

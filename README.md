@@ -93,8 +93,21 @@ Windows'ta tek tıkla başlatmak için proje kökündeki **[baslat.bat](baslat.b
 
 - **Bilgisayarda:** `http://127.0.0.1:8000`
 - **Telefonda (aynı Wi-Fi ağında):** `http://<bilgisayar-IP>:8000` (veya üst bardaki **📱 Mobil QR** butonuyla okutun) — canlı kamera vizörü ve ekran kırpma (ROI) aracıyla doğrudan fotoğraf çekip analiz edebilirsiniz.
-- **Öne çıkan arayüz özellikleri:** Giriş sayfası canlı Önce/Sonra vitrini, tek tıkla hazır senaryolar, FFT spektrumu üzerinde işaretli tepe haritası, canlı parametre kaydırıcıları (`notch_d0`, `high_k`, `min_length`, `peak_k_sigma`), her adım için *"Kod & Formül"* inceleyici, kalıcı analiz geçmişi ve yazdırılabilir PDF raporu.
-- **PWA ("Ana Ekrana Ekle"):** `localhost` üzerinde doğrudan çalışır; mobil tarayıcılarda kurulum (Add to Home Screen) için HTTPS gerekir (ör. ters vekil veya tünel üzerinden).
+- **Öne çıkan arayüz özellikleri:** Giriş sayfası canlı Önce/Sonra vitrini, tek tıkla hazır senaryolar, FFT spektrumu üzerinde işaretli tepe haritası, canlı parametre kaydırıcıları (`notch_d0`, `high_k`, `min_length`, `peak_k_sigma`), her adım için *"Kod & Formül"* inceleyici, otomatik **PASS / WARN / FAIL** kalite kararı, **toplu analiz (batch + CSV dışa aktarma)**, kalıcı analiz geçmişi ve yazdırılabilir PDF raporu.
+- **PWA ("Ana Ekrana Ekle"):** `localhost` üzerinde doğrudan çalışır; mobil tarayıcılarda kurulum (Add to Home Screen) için HTTPS gerekir (ör. Docker ile Render / Hugging Face Spaces / Railway yayını).
+
+### Docker ile Yayın (HTTPS / Bulut)
+
+```powershell
+docker build -t screen-scratch-fourier .
+docker run -p 8000:8000 screen-scratch-fourier
+```
+
+`Dockerfile` yalnızca `requirements.txt` (saf NumPy + FastAPI) kurar; Render, Railway veya Fly.io üzerinde doğrudan dağıtılabilir.
+
+## Lisans
+
+Bu proje [MIT Lisansı](LICENSE) ile lisanslanmıştır.
 
 ## Sonuçlar (saf NumPy, ayarda kullanılmamış test tohumları 1000+)
 

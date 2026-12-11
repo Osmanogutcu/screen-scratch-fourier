@@ -8,7 +8,7 @@
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="icon" type="image/png" href="/icons/icon-192.png" />
   <link rel="apple-touch-icon" href="/icons/icon-192.png" />
-  <link rel="stylesheet" href="/style.css?v=3" />
+  <link rel="stylesheet" href="/style.css?v=4" />
 </head>
 <body>
   <div class="bg-grid" aria-hidden="true"></div>
@@ -200,6 +200,45 @@
         <button id="demoBtn" class="btn glow full">
           <span>Demo Numune Üret ve Analiz Et</span>
         </button>
+
+        <!-- Toplu Analiz (Batch) -->
+        <div class="batch-divider"><span>veya çoklu muayene (batch)</span></div>
+        <div class="batch-row">
+          <label class="btn ghost sm" for="batchInput">
+            <span>📁 Çoklu Fotoğraf Seç</span>
+            <input id="batchInput" type="file" accept="image/*" multiple style="display:none" />
+          </label>
+          <span id="batchCount" class="batch-count">Seçili dosya yok</span>
+          <button type="button" id="batchRunBtn" class="btn primary sm" disabled>Toplu Analiz</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Toplu Analiz Sonuclari -->
+    <section id="batchSection" class="card glass hidden">
+      <div class="card-head">
+        <h2>📦 Toplu Muayene Sonuçları (PASS / WARN / FAIL)</h2>
+        <div class="action-row no-print">
+          <button type="button" id="downloadBatchCsvBtn" class="btn ghost sm">⬇️ CSV İndir</button>
+          <button type="button" id="closeBatchBtn" class="icon-btn" aria-label="Kapat">✕</button>
+        </div>
+      </div>
+      <div id="batchSummary" class="batch-summary"></div>
+      <div class="trace-content">
+        <table class="trace-table">
+          <thead>
+            <tr>
+              <th>Önizleme</th>
+              <th>Dosya</th>
+              <th>Karar</th>
+              <th>Hasar %</th>
+              <th>Çizik</th>
+              <th>Uzunluk</th>
+              <th>Süre</th>
+            </tr>
+          </thead>
+          <tbody id="batchTableBody"></tbody>
+        </table>
       </div>
     </section>
 
@@ -245,6 +284,7 @@
             <button id="downloadJsonBtn" class="btn ghost sm">⬇️ JSON Rapor</button>
           </div>
         </div>
+        <div id="qualityBanner" class="quality-banner hidden"></div>
         <div id="metricsGrid" class="metrics-grid"></div>
         <div id="timingBarWrap" class="timing-wrap"></div>
       </div>
@@ -380,6 +420,6 @@
     </div>
   </div>
 
-  <script src="/app.js?v=3"></script>
+  <script src="/app.js?v=4"></script>
 </body>
 </html>

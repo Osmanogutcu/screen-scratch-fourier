@@ -1,9 +1,9 @@
-const CACHE_NAME = "scratch-fourier-v5";
+const CACHE_NAME = "scratch-fourier-v6";
 const SHELL_ASSETS = [
   "/",
   "/index.html",
-  "/style.css?v=3",
-  "/app.js?v=3",
+  "/style.css?v=4",
+  "/app.js?v=4",
   "/manifest.webmanifest",
   "/icons/icon-192.png",
   "/icons/icon-512.png",

@@ -468,3 +468,39 @@ html, body {
   .metric-card, .step-card { background: #f8fafc !important; border-color: #cbd5e1 !important; }
   .steps-grid { grid-template-columns: repeat(3, 1fr) !important; }
 }
+
+
+/* Kalite Karari (PASS / WARN / FAIL) & Toplu Analiz */
+.quality-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  padding: 0.75rem 1rem;
+  border-radius: 12px;
+  margin-bottom: 0.9rem;
+  font-size: 0.88rem;
+  border: 1px solid var(--border);
+}
+.quality-banner.PASS { background: rgba(52, 211, 153, 0.12); border-color: rgba(52, 211, 153, 0.4); color: var(--good); }
+.quality-banner.WARN { background: rgba(251, 191, 36, 0.12); border-color: rgba(251, 191, 36, 0.4); color: var(--warn); }
+.quality-banner.FAIL { background: rgba(248, 113, 113, 0.12); border-color: rgba(248, 113, 113, 0.4); color: var(--danger); }
+.quality-pill {
+  display: inline-block;
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+.quality-pill.PASS { background: rgba(52, 211, 153, 0.18); color: var(--good); }
+.quality-pill.WARN { background: rgba(251, 191, 36, 0.18); color: var(--warn); }
+.quality-pill.FAIL { background: rgba(248, 113, 113, 0.18); color: var(--danger); }
+
+.batch-divider { display: flex; align-items: center; gap: 0.6rem; margin: 1rem 0 0.7rem; font-size: 0.74rem; color: var(--muted); }
+.batch-divider::before, .batch-divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+.batch-row { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
+.batch-count { font-size: 0.78rem; color: var(--muted); flex: 1; min-width: 110px; }
+.batch-summary { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem; }
+.batch-thumb { width: 46px; height: 46px; border-radius: 7px; object-fit: cover; background: #000; border: 1px solid var(--border); }

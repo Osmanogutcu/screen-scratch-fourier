@@ -106,7 +106,9 @@ def refine_with_intensity(mask: np.ndarray, gray: np.ndarray, block: int = 15, d
         region = npimg.dilate(mask > 0, se)
     else:
         region = mask > 0
-    return np.logical_and(region, dark).astype(np.uint8) * 255
+    refined = np.logical_and(region, dark)
+    refined = remove_small_components(refined, min_area=10)
+    return refined.astype(np.uint8) * 255
 
 
 def extract_skeleton(binary_mask: np.ndarray) -> np.ndarray:

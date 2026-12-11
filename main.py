@@ -11,7 +11,7 @@ import matplotlib.pyplot as plt
 from src import npimg
 from src.synthetic import generate_screen_sample
 from src.pipeline import PRESETS, run_pipeline
-from src.evaluator import compute_academic_metrics, compute_tolerance_metrics, analyze_damage
+from src.evaluator import compute_academic_metrics, compute_tolerance_metrics, analyze_damage, classify_quality
 from src.visualize import error_overlay
 
 
@@ -95,6 +95,7 @@ def main():
         metrics.update(compute_academic_metrics(out["mask"], gt_mask))
         metrics.update(compute_tolerance_metrics(out["mask"], gt_mask, tol=2))
     damage = analyze_damage(out["mask"], out["skeleton"])
+    quality = classify_quality(damage)
 
     print("\n" + "=" * 50)
     print("      AKADEMIK VE MUHENDISLIK METRIKLERI")
@@ -104,6 +105,8 @@ def main():
     print("-" * 50)
     for k, v in damage.items():
         print(f"  * {k:<25}: {v}")
+    print("-" * 50)
+    print(f"  * {'Kalite Karari':<25}: [{quality['status']}] {quality['label']} - {quality['reason']}")
     print("=" * 50 + "\n")
 
     print("[4/4] Ciktilar kaydediliyor...")
@@ -112,7 +115,8 @@ def main():
     Image.fromarray(out["mask"]).save(os.path.join(args.out, "pred_mask.png"))
     with open(os.path.join(args.out, "report.json"), "w", encoding="utf-8") as f:
         json.dump({"preset": args.preset, "config": cfg.to_dict(), "metrics": metrics,
-                   "damage": damage, "trace": tr, "timings_s": out["timings"]}, f, indent=2, ensure_ascii=False)
+                   "damage": damage, "quality": quality, "trace": tr, "timings_s": out["timings"]},
+                  f, indent=2, ensure_ascii=False)
     print(f"Analiz paneli: {panel_path}")
 
 
