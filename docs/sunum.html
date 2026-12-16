@@ -366,9 +366,55 @@ Y = F / (G₃₂*F + 0.5·F̄)</div>
       </div>
     </section>
 
-    <!-- SLAYT 11: WEB VE MOBİL PWA -->
+    <!-- SLAYT 11: ABLASYON DENEYİ -->
     <section class="slide">
-      <div class="eyebrow">10 &middot; ÜRÜNLEŞTİRME</div>
+      <div class="eyebrow">10 &middot; ABLASYON DENEYİ (HANGİ ADIM NE KADAR ETKİLİ?)</div>
+      <h2>Her Bileşen Tek Tek Kapatıldığında Skor Ne Oluyor?</h2>
+      <div class="grid-2" style="grid-template-columns: 1.55fr 1fr; align-items:center;">
+        <img class="panel-img" src="../assets/ablation_chart.png" alt="Ablasyon grafiği" />
+        <div class="box">
+          <h3>Temel Bulgular</h3>
+          <ul>
+            <li><strong>Yerel CFAR Yok:</strong> <span>45°'de <code>0.968 → 0.786</code> (−18.2 puan çöküş).</span></li>
+            <li><strong>Moisan PSD Yok:</strong> <span>45°'de <code>0.968 → 0.881</code> (−8.7 puan).</span></li>
+            <li><strong>Gabor Yok (Yalnız Sato):</strong> <span>0°'de <code>0.771</code>, 45°'de <code>0.573</code>.</span></li>
+            <li><strong>Yoğunluk İnceltme Yok:</strong> <span>Kesin IoU <code>0.637 → 0.612</code>.</span></li>
+            <li><strong>İlk Sürüm (Legacy):</strong> <span>0°=<code>0.581</code>, 45°=<code>0.533</code>.</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLAYT 12: GÜRÜLTÜ DAYANIKLILIĞI -->
+    <section class="slide">
+      <div class="eyebrow">11 &middot; DAYANIKLILIK ANALİZİ</div>
+      <h2>Sensör Gürültüsü Arttıkça Yöntemlerin Davranışı</h2>
+      <div class="grid-2" style="grid-template-columns: 1.55fr 1fr; align-items:center;">
+        <img class="panel-img" src="../assets/noise_robustness.png" alt="Gürültü dayanıklılık grafiği" />
+        <div class="box">
+          <h3>Mühendislik Çıkarımı</h3>
+          <ul>
+            <li><strong>Normal gürültü (σ = 0–6):</strong> <span>Hybrid ve Gabor <code>0.967–0.993</code> ile Legacy'ye (+0.35) fark atar.</span></li>
+            <li><strong>Yüksek gürültü (σ = 10):</strong> <span>Gabor <strong>0.949</strong>'da sağlam kalır; Sato'nun 2. türevi gürültüyü büyüttüğü için Hybrid düşer.</span></li>
+            <li><strong>Pratik kural:</strong> <span>Temiz/normal çekimde <code>hybrid</code>, çok gürültülü (yüksek ISO) fotoğraflarda <code>gabor</code> preseti!</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLAYT 13: SÜRE DAĞILIMI -->
+    <section class="slide">
+      <div class="eyebrow">12 &middot; PERFORMANS PROFİLİ</div>
+      <h2>Saf NumPy Adım Süreleri (512×512 Görüntü)</h2>
+      <img class="panel-img" src="../assets/timing_breakdown.png" alt="Süre dağılımı grafiği" style="max-height:54vh;" />
+      <p style="text-align:center; margin-top:0.8rem;">
+        Açık Cooley–Tukey FFT + Notch yalnızca <strong>437 ms (%12.2)</strong>; en ağır adım çok ölçekli Gabor + Sato (<strong>%53.4</strong>).
+      </p>
+    </section>
+
+    <!-- SLAYT 14: WEB VE MOBİL PWA -->
+    <section class="slide">
+      <div class="eyebrow">13 &middot; ÜRÜNLEŞTİRME</div>
       <h2>Web Uygulaması, Mobil PWA ve Dağıtım</h2>
       <div class="grid-2">
         <div class="box">
@@ -394,9 +440,9 @@ docker run -p 8000:8000 screen-scratch-fourier</div>
       </div>
     </section>
 
-    <!-- SLAYT 12: SINIRLAMALAR VE KAPANIŞ -->
+    <!-- SLAYT 15: SINIRLAMALAR VE KAPANIŞ -->
     <section class="slide">
-      <div class="eyebrow">11 &middot; DEĞERLENDİRME VE GELECEK ÇALIŞMALAR</div>
+      <div class="eyebrow">14 &middot; DEĞERLENDİRME VE GELECEK ÇALIŞMALAR</div>
       <h2>Sınırlamalar, Yol Haritası ve Teşekkürler</h2>
       <div class="grid-2">
         <div class="box">

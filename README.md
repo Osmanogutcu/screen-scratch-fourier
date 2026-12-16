@@ -81,6 +81,9 @@ python -m venv .venv
 
 # Parametre ayarı (doğrulama tohumları 0..N-1)
 .\.venv\Scripts\python.exe tune.py --seeds 8
+
+# Akademik ablasyon, gürültü dayanıklılığı ve süre grafikleri
+.\.venv\Scripts\python.exe experiments.py --seeds 4
 ```
 
 ### Web Arayüzü ve Mobil PWA

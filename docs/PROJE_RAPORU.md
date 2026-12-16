@@ -91,6 +91,36 @@ Aşırı uyumu (*overfitting*) önlemek için parametre araması (`tune.py`) yal
 | 30° | 0.629 ± 0.102 | **0.942 ± 0.034** |
 | 45° | 0.587 ± 0.109 | **0.966 ± 0.015** |
 
+### 5.1. Ablasyon Deneyi (`experiments.py`)
+
+Her bir mimari bileşenin tek başına katkısını ölçmek için 4 test tohumunda (`1000..1003`) 0° ve 45° ızgaralarda bileşenler sırayla kapatılmıştır:
+
+![Ablasyon Deneyi](../assets/ablation_chart.png)
+
+| Konfigürasyon | 0° Tol-F1 | 45° Tol-F1 | 0° Kesin IoU |
+|---|---|---|---|
+| **Tam Hat (Hybrid)** | **0.975** | **0.968** | **0.637** |
+| − Moisan PSD Yok | 0.975 | 0.881 *(−0.087)* | 0.636 |
+| − Yerel CFAR Normalizasyon Yok | 0.957 | 0.786 *(−0.182)* | 0.626 |
+| − Gabor Yok (Yalnız Sato) | 0.771 | 0.573 | 0.509 |
+| − Yoğunluk İnceltme Yok | 0.976 | 0.970 | 0.612 *(−0.025)* |
+| İlk Sürüm (Legacy) | 0.581 | 0.533 | 0.261 |
+
+### 5.2. Gürültü Dayanıklılık Analizi
+
+Sensör gürültüsü $\sigma \in \{0, 3, 6, 10, 15, 20\}$ aralığında artırıldığında:
+
+![Gürültü Dayanıklılık Eğrisi](../assets/noise_robustness.png)
+
+- Normal gürültüde ($\sigma \le 6$) hem `hybrid` (`0.967–0.993`) hem `gabor` (`0.964–0.993`), ilk sürümü (`0.582–0.642`) belirgin şekilde geçer.
+- Aşırı gürültüde ($\sigma = 10$) `gabor` **0.949** skorunu korurken, `hybrid` içindeki Sato filtresi ikinci türev temelli olduğundan yüksek frekanslı gürültüyü büyütür. Bu nedenle yüksek ISO / gürültülü kamera çekimlerinde arayüzden `gabor` preseti seçilmelidir.
+
+### 5.3. Saf NumPy Adım Süreleri
+
+![Süre Dağılımı](../assets/timing_breakdown.png)
+
+512×512 görüntüde ortalama toplam süre **3.58 s**: FFT + Notch `437 ms (%12.2)`, Homomorfik `723 ms (%20.2)`, Gabor + Sato `1914 ms (%53.4)`, Segmentasyon `506 ms (%14.1)`.
+
 ---
 
 ## 6. Sınırlamalar ve Gelecek Çalışmalar
@@ -114,4 +144,6 @@ Aşırı uyumu (*overfitting*) önlemek için parametre araması (`tune.py`) yal
 5. **"Gerçek telefonda nasıl çalışıyor?"**  
    FastAPI sunucusu bir PWA arayüzü sunar. Telefonda arka kamera vizörüyle ekran fotoğrafı çekilip kırpma (ROI) aracıyla yalnızca ekran yüzeyi seçilir, sunucu saf NumPy ile analiz edip `PASS/WARN/FAIL` kararını ve tüm ara adımları döndürür.
 6. **"Parametrelerde aşırı uyum (overfitting) olmadığını nereden biliyorsunuz?"**  
-   `tune.py` yalnızca 0..7 tohumlarında çalışır; `benchmark.py` ise tamamen ayrı 1000+ test tohumlarında ölçüm yapar.
+   `tune.py` yalnızca 0..7 tohumlarında çalışır; `benchmark.py` ve `experiments.py` ise tamamen ayrı 1000+ test tohumlarında ölçüm yapar.
+7. **"Bu kadar adım gerçekten gerekli mi, birini çıkarsak ne olur?"**  
+   Ablasyon deneyimiz bunu sayısal olarak kanıtlıyor: Yerel CFAR kapatıldığında 45° skoru `0.968`'den `0.786`'ya, Moisan PSD kapatıldığında `0.881`'e, Gabor kapatıldığında `0.573`'e düşüyor; yoğunluk inceltme kapatıldığında piksel IoU `0.637`'den `0.612`'ye geriliyor.
