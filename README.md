@@ -106,7 +106,13 @@ docker build -t screen-scratch-fourier .
 docker run -p 8000:8000 screen-scratch-fourier
 ```
 
-`Dockerfile` yalnızca `requirements.txt` (saf NumPy + FastAPI) kurar; Render, Railway veya Fly.io üzerinde doğrudan dağıtılabilir.
+`Dockerfile` yalnızca `requirements.txt` (saf NumPy + FastAPI) kurar; [render.yaml](render.yaml) Blueprint dosyası ile Render üzerinde (veya Railway / Fly.io'da) ücretsiz HTTPS olarak doğrudan dağıtılabilir.
+
+## Sunum ve Teknik Rapor
+
+- **İnteraktif Sunum (15 slayt, tarayıcıda açılır / PDF kaydedilir):** [docs/sunum.html](docs/sunum.html)
+- **Teknik Proje Raporu (formüller, tablolar ve jüri soru–cevapları):** [docs/PROJE_RAPORU.md](docs/PROJE_RAPORU.md)
+- **Saf NumPy Algoritma Referansı:** [docs/ALGORITMALAR.md](docs/ALGORITMALAR.md)
 
 ## Lisans
 

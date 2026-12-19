@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: screen-scratch-fourier
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    autoDeploy: true
