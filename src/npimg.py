@@ -559,6 +559,25 @@ def sato(img: np.ndarray, sigmas=(1.0, 1.5, 2.0, 3.0), black_ridges: bool = True
 
 
 # =============================================================================== Geometri
+def estimate_noise_sigma(img: np.ndarray) -> float:
+    """Immerkaer (1996) hizli gurultu standart sapmasi kestirimi.
+
+    Goruntu yapisini (kenar, cizik) bastiran Laplace-farki maskesi N ile evrisim yapilir:
+        N = [[1, -2, 1], [-2, 4, -2], [1, -2, 1]]
+        sigma = sqrt(pi / 2) * (1 / (6 (W-2)(H-2))) * sum |I * N|
+    Beyaz Gauss gurultusu icin yansiz kestirim verir; N'in enerjisi 36 oldugundan 6 ile bolunur.
+    """
+    a = np.asarray(img, dtype=np.float64)
+    H, W = a.shape
+    N = np.array([[1, -2, 1], [-2, 4, -2], [1, -2, 1]], dtype=np.float64)
+    acc = np.zeros((H - 2, W - 2), dtype=np.float64)
+    for i in range(3):
+        for j in range(3):
+            acc += N[i, j] * a[i:i + H - 2, j:j + W - 2]
+    return float(np.sqrt(np.pi / 2.0) * np.abs(acc).sum() / (6.0 * (W - 2) * (H - 2)))
+
+
+# =============================================================================== Geometri
 def resize_bilinear(img: np.ndarray, new_h: int, new_w: int) -> np.ndarray:
     """Yeniden boyutlandirma. Kucultmede once tam sayi carpanli blok ortalamasi (ortusme onleme),
     sonra piksel merkezli bilinear enterpolasyon:  I(y, x) = sum agirlik * dort komsu."""

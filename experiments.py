@@ -91,8 +91,13 @@ def run_ablation(seeds: list[int], angles=(0.0, 45.0)):
     return rows, summary, hybrid_timings
 
 
-def run_noise_curve(seeds: list[int], sigmas=(0.0, 3.0, 6.0, 10.0, 15.0, 20.0)):
-    methods = [("Legacy", LEGACY_CONFIG), ("Gabor", PRESETS["gabor"]), ("Hybrid", PRESETS["hybrid"])]
+def run_noise_curve(seeds: list[int], sigmas=(0.0, 3.0, 6.0, 8.0, 10.0, 12.0, 15.0, 20.0)):
+    methods = [
+        ("Legacy", LEGACY_CONFIG),
+        ("Gabor", PRESETS["gabor"]),
+        ("Hybrid (sabit)", replace(PRESETS["hybrid"], noise_adaptive=False)),
+        ("Hybrid (uyarlamalı)", PRESETS["hybrid"]),
+    ]
     rows = []
     curve = {m[0]: {"mean": [], "std": []} for m in methods}
 
@@ -145,7 +150,8 @@ def plot_ablation(summary: list[dict], out_path: str):
 
 
 def plot_noise(sigmas: list[float], curve: dict, out_path: str):
-    colors = {"Legacy": "#f87171", "Gabor": "#fbbf24", "Hybrid": "#34d399"}
+    colors = {"Legacy": "#f87171", "Gabor": "#fbbf24", "Hybrid (sabit)": "#94a3b8", "Hybrid (uyarlamalı)": "#34d399"}
+    styles = {"Hybrid (sabit)": "--"}
     fig, ax = plt.subplots(figsize=(9.5, 4.8), facecolor=DARK_BG)
     _style_ax(ax)
     x = np.array(sigmas)
@@ -153,8 +159,8 @@ def plot_noise(sigmas: list[float], curve: dict, out_path: str):
         mu = np.array(vals["mean"])
         sd = np.array(vals["std"])
         c = colors[name]
-        ax.plot(x, mu, marker="o", linewidth=2.4, label=name, color=c)
-        ax.fill_between(x, np.clip(mu - sd, 0, 1), np.clip(mu + sd, 0, 1), color=c, alpha=0.16)
+        ax.plot(x, mu, marker="o", linewidth=2.4, label=name, color=c, linestyle=styles.get(name, "-"))
+        ax.fill_between(x, np.clip(mu - sd, 0, 1), np.clip(mu + sd, 0, 1), color=c, alpha=0.12)
     ax.set_ylim(0.0, 1.05)
     ax.set_xlabel("Sensör Gürültüsü Standart Sapması (σ)")
     ax.set_ylabel("Tol-F1 Skoru (≤ 2 px)")

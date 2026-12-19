@@ -37,6 +37,10 @@ class PipelineConfig:
     ridge_method: str = "sato"
     response_norm_sigma: float = 32.0    # 0 = kapali
     response_norm_c: float = 0.5
+    # Gurultuye uyarlamali yontem secimi (Immerkaer kestirimi): sigma_est > esik ise Sato devre disi
+    noise_adaptive: bool = True
+    noise_switch_sigma: float = 7.5
+    noise_prefilter_sigma: float = 1.0   # yalniz gurultulu modda uygulanir (0 = kapali)
     # Segmentasyon: "sauvola" | "hysteresis"
     segmenter: str = "hysteresis"
     low_k: float = 0.65
@@ -154,8 +158,16 @@ def run_pipeline(raw_img: np.ndarray, cfg: PipelineConfig | None = None) -> dict
         notched = restored
         timings["fourier"] = time.perf_counter() - t
 
+    sigma_est = npimg.estimate_noise_sigma(notched)
+    enh_cfg, enh_input = cfg, restored
+    if cfg.noise_adaptive and cfg.enhancer in ("hybrid", "ridge") and sigma_est > cfg.noise_switch_sigma:
+        # Yuksek gurultuda 2. turev tabanli Sato gurultuyu buyutur -> yalniz Gabor kullan
+        enh_cfg = replace(cfg, enhancer="gabor")
+        if cfg.noise_prefilter_sigma > 0:
+            enh_input = np.clip(npimg.gaussian_blur(restored, cfg.noise_prefilter_sigma), 0, 255).astype(np.uint8)
+
     t = time.perf_counter()
-    enhanced = enhance(restored, cfg)
+    enhanced = enhance(enh_input, enh_cfg)
     timings["enhance"] = time.perf_counter() - t
 
     seg_trace: dict = {}
@@ -175,6 +187,8 @@ def run_pipeline(raw_img: np.ndarray, cfg: PipelineConfig | None = None) -> dict
         "n_components_before": seg_trace.get("n_components_before"),
         "n_components_after_shape_filter": seg_trace.get("n_components_after_shape_filter"),
         "refine_delta": float(cfg.refine_delta) if cfg.refine else None,
+        "noise_sigma_est": round(float(sigma_est), 2),
+        "enhancer_used": enh_cfg.enhancer,
         "timings": {k: round(float(v), 4) for k, v in timings.items()},
     }
 
