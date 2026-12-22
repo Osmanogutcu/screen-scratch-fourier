@@ -183,7 +183,6 @@ document.querySelectorAll(".scenario-btn").forEach((btn) => {
     const seed = btn.dataset.seed;
     const angle = btn.dataset.angle;
     const noise = btn.dataset.noise;
-    const clean = btn.dataset.clean === "1";
     seedInput.value = seed;
     selectedAngle = angle;
     $("angleGroup").querySelectorAll(".seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.angle === angle));
@@ -192,7 +191,6 @@ document.querySelectorAll(".scenario-btn").forEach((btn) => {
     fd.append("grid_angle", angle);
     fd.append("preset", selectedPreset);
     if (noise) fd.append("noise_sigma", noise);
-    if (clean) fd.append("clean", "true");
     appendParams(fd);
     runRequest("/api/demo", fd, btn.querySelector("strong").textContent.trim());
   });

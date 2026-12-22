@@ -111,39 +111,25 @@ def refine_with_intensity(mask: np.ndarray, gray: np.ndarray, block: int = 15, d
     return refined.astype(np.uint8) * 255
 
 
-def filter_by_contrast_snr(mask: np.ndarray, reference_gray: np.ndarray, noise_sigma: float,
-                           block: int = 15, min_contrast: float = 9.5, snr_k: float = 1.9,
-                           trace: dict | None = None) -> np.ndarray:
-    """Fiziksel kontrast-gurultu orani (SNR) suzgeci (ciziksiz ekran yanlis alarm kapisi).
+def max_component_contrast(mask: np.ndarray, gray: np.ndarray, block: int = 15, smooth_sigma: float = 1.0) -> float:
+    """Maskedeki bilesenlerin en yuksek ortalama "gercek" kontrastini dondurur (gri seviye).
 
-    Homomorfik ve Otsu adimlari goreli olcekleme yaptigindan, ciziksiz ekranlarda arka plan
-    gurultusu [0, 255] araligina gerilip sahte bilesenler uretebilir. Her aday bilesenin
-    Notch sonrasi fiziksel gri ton goruntusundeki yerel medyan kararmasi olculur; ortalama
-    kararmasi `max(min_contrast, snr_k * noise_sigma)` altinda kalan bilesenler elenir.
+    Kontrast = yerel medyan arka plan - hafif yumusatilmis gri deger. Filtre yanitlari
+    Otsu'ya gore goreli (kendi kendine olceklenen) oldugundan cizik olmayan goruntude de
+    "cizik benzeri" bilesenler uretir; bu olcu ise gercek parlaklik farkina dayanir ve
+    cizik kaniti olup olmadigini ayirt eder.
     """
-    thr = float(max(min_contrast, snr_k * noise_sigma))
-    if thr <= 0.0:
-        return mask
-    if not mask.any():
-        if trace is not None:
-            trace["contrast_snr_thr"] = round(thr, 2)
-            trace["n_components_after_snr"] = 0
-        return mask
-    dip = npimg.median_filter(reference_gray, block | 1).astype(np.float32) - reference_gray.astype(np.float32)
-    labels, n = npimg.connected_components(mask > 0, connectivity=8)
+    lab, n = npimg.connected_components(mask > 0, connectivity=8)
     if n == 0:
-        if trace is not None:
-            trace["contrast_snr_thr"] = round(thr, 2)
-            trace["n_components_after_snr"] = 0
-        return mask
-    areas = np.bincount(labels.ravel(), minlength=n + 1).astype(np.float64)
-    means = np.bincount(labels.ravel(), weights=dip.ravel(), minlength=n + 1) / np.maximum(areas, 1.0)
-    keep = means >= thr
-    keep[0] = False
-    if trace is not None:
-        trace["contrast_snr_thr"] = round(thr, 2)
-        trace["n_components_after_snr"] = int(keep[1:].sum())
-    return (keep[labels]).astype(np.uint8) * 255
+        return 0.0
+    g = np.asarray(gray, dtype=np.float64)
+    diff = npimg.median_filter(np.asarray(gray, dtype=np.uint8), block | 1).astype(np.float64) \
+        - npimg.gaussian_blur(g, smooth_sigma)
+    flat = lab.ravel()
+    sums = np.bincount(flat, weights=diff.ravel(), minlength=n + 1)
+    counts = np.bincount(flat, minlength=n + 1)
+    means = sums[1:] / np.maximum(counts[1:], 1)
+    return float(means.max())
 
 
 def extract_skeleton(binary_mask: np.ndarray) -> np.ndarray:

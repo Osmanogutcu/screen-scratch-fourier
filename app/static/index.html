@@ -8,7 +8,7 @@
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="icon" type="image/png" href="/icons/icon-192.png" />
   <link rel="apple-touch-icon" href="/icons/icon-192.png" />
-  <link rel="stylesheet" href="/style.css?v=5" />
+  <link rel="stylesheet" href="/style.css?v=4" />
 </head>
 <body>
   <div class="bg-grid" aria-hidden="true"></div>
@@ -46,21 +46,21 @@
         </p>
 
         <div class="pipeline-strip">
-          <div class="p-step"><span>01</span>Moisan P+D</div>
+          <div class="p-step"><span>01</span>Moisan PSD</div>
           <div class="p-arrow">→</div>
-          <div class="p-step"><span>02</span>2B FFT + Çentik</div>
+          <div class="p-step"><span>02</span>2B FFT + Notch</div>
           <div class="p-arrow">→</div>
           <div class="p-step"><span>03</span>Homomorfik</div>
           <div class="p-arrow">→</div>
           <div class="p-step"><span>04</span>Gabor + Sato</div>
           <div class="p-arrow">→</div>
-          <div class="p-step"><span>05</span>Histerezis + SNR</div>
+          <div class="p-step"><span>05</span>Histerezis</div>
         </div>
 
         <div class="hero-kpis">
-          <div class="kpi"><strong>0.969</strong><span>Tol-F1 (0°)</span></div>
-          <div class="kpi"><strong>Saf NumPy</strong><span>Çekirdek (src/)</span></div>
-          <div class="kpi"><strong>30 / 30</strong><span>Test</span></div>
+          <div class="kpi"><strong>0.981</strong><span>Tol-F1 (0°)</span></div>
+          <div class="kpi"><strong>0</strong><span>Kara Kutu</span></div>
+          <div class="kpi"><strong>26 / 26</strong><span>Test</span></div>
         </div>
 
         <!-- Tek Tikla Hazir Senaryolar -->
@@ -74,10 +74,7 @@
               <strong>📐 45° Açılı Izgara</strong><span>Dönük piksel ağı</span>
             </button>
             <button type="button" class="scenario-btn" data-seed="77" data-angle="12" data-noise="8.5">
-              <strong>🌫️ Ağır Gürültü</strong><span>12° + uyarlamalı geçiş</span>
-            </button>
-            <button type="button" class="scenario-btn" data-seed="1001" data-angle="45" data-noise="" data-clean="1">
-              <strong>✅ Temiz Ekran</strong><span>45° çiziksiz (PASS)</span>
+              <strong>🌫️ Ağır Gürültü</strong><span>12° + yüksek gürültü</span>
             </button>
           </div>
         </div>
@@ -423,6 +420,6 @@
     </div>
   </div>
 
-  <script src="/app.js?v=5"></script>
+  <script src="/app.js?v=4"></script>
 </body>
 </html>

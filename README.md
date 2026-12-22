@@ -5,16 +5,16 @@ Ekran yüzeyindeki çizik/çatlakları, piksel ızgarası ve moiré gibi periyod
 
 ![Örnek Analiz Paneli](assets/analiz_paneli.jpg)
 
-## Şeffaf Hesaplama (Hesaplama Çekirdeğinde Kara Kutu Yok)
+## Şeffaf Hesaplama (Kara Kutu Yok)
 
-Hesaplama çekirdeğinde (`src/`) **yalnızca NumPy ve Python standart kütüphanesi** kullanılır; üretim kodunda (`src/`, `app/`, `main.py`) OpenCV, scikit-image, SciPy ve hazır `np.fft` kesinlikle yer almaz (Pillow yalnızca dosya okuma/yazma, Matplotlib yalnızca CLI/rapor grafiği çizimi içindir).
-- **2B Hızlı Fourier Dönüşümü (FFT):** [src/npfft.py](src/npfft.py) içinde 2'nin kuvvetleri için **Cooley–Tukey radix-2**, keyfi boyutlar için **Bluestein (chirp-z)** algoritması olarak açıkça yazılmıştır (`np.fft` ile bağıl hata `~1e-15`).
-- **Görüntü işleme temelleri:** Gauss bulanıklaştırma, Gabor çekirdeği, blok 2B korelasyon, morfolojik işlemler, medyan filtresi, vektörize union-find bağlı bileşen etiketleme, Zhang–Suen iskelet çıkarma, Otsu / Sauvola / histerezis eşikleme, Sato Hessian filtresi ve Immerkaer gürültü kestiriminin tamamı **[src/npimg.py](src/npimg.py)** içinde açık formüllerle yazılmıştır.
+Hesaplama çekirdeğinde (`src/` yalnızca NumPy içe aktarır; `app/`, `main.py` arayüz katmanıdır) OpenCV, scikit-image, SciPy ve hatta hazır `np.fft` bile kullanılmaz.
+- **2B Hızlı Fourier Dönüşümü (FFT):** [src/npfft.py](src/npfft.py) içinde 2'nin kuvvetleri için **Cooley–Tukey radix-2**, keyfi boyutlar için **Bluestein (chirp-z)** algoritması olarak açıkça yazılmıştır.
+- **Görüntü işleme temelleri:** Gauss bulanıklaştırma, Gabor çekirdeği, blok 2B korelasyon, morfolojik işlemler, medyan filtresi, vektörize union-find bağlı bileşen etiketleme, Zhang–Suen iskelet çıkarma, Otsu / Sauvola / histerezis eşikleme ve Sato Hessian filtresinin tamamı **[src/npimg.py](src/npimg.py)** içinde açık formüllerle yazılmıştır.
 
 - Ayrıntılı matematiksel formüller: **[docs/ALGORITMALAR.md](docs/ALGORITMALAR.md)**
-- Referans eşdeğerlik testleri (**30 / 30 test**): `tests/test_npfft_reference.py`, `tests/test_npimg_reference.py`, `tests/test_noise_adaptive.py`, `tests/test_scratch_free.py`, `tests/test_api.py`
-- Yasaklı import / saf NumPy çekirdek koruması: `tests/test_no_blackbox.py`
-- Her çalışmada ara değerler (FFT tepeleri, Otsu/histerezis eşikleri, şekil ve kontrast-SNR bileşen sayıları, Immerkaer gürültü tahmini, adım süreleri) **`trace`** olarak raporlanır.
+- Referans eşdeğerlik testleri: `tests/test_npfft_reference.py` (`np.fft` ile) ve `tests/test_npimg_reference.py` (OpenCV / SciPy / scikit-image ile)
+- Yasaklı import / `np.fft` koruması: `tests/test_no_blackbox.py`
+- Her çalışmada ara değerler (FFT tepeleri, Otsu/histerezis eşikleri, şekil filtresi bileşen sayıları, adım süreleri) **`trace`** olarak raporlanır.
 
 ## Hat (pipeline)
 
@@ -59,7 +59,7 @@ python -m venv .venv
 
 # Geliştirme ve referans eşdeğerlik testleri için
 .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
-.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe -m pytest -q   # 31 test
 ```
 
 ## Kullanım
@@ -83,7 +83,15 @@ python -m venv .venv
 .\.venv\Scripts\python.exe tune.py --seeds 8
 
 # Akademik ablasyon, gürültü dayanıklılığı ve süre grafikleri
-.\.venv\Scripts\python.exe experiments.py --seeds 4
+.\.venv\Scripts\python.exe experiments.py --seeds 10
+
+# Çiziksiz görüntü, çizik sayısı, FFT süre/hata deneyleri
+.\.venv\Scripts\python.exe experiments_extra.py
+
+# Teslim dosyalarının yeniden üretimi (PDF için: pip install playwright && playwright install chromium)
+.\.venv\Scripts\python.exe -m scripts.build_report_pdf
+.\.venv\Scripts\python.exe -m scripts.build_pptx
+.\.venv\Scripts\python.exe -m scripts.sync_docs
 ```
 
 ### Web Arayüzü ve Mobil PWA
@@ -108,12 +116,10 @@ docker run -p 8000:8000 screen-scratch-fourier
 
 `Dockerfile` yalnızca `requirements.txt` (saf NumPy + FastAPI) kurar; [render.yaml](render.yaml) Blueprint dosyası ile Render üzerinde (veya Railway / Fly.io'da) ücretsiz HTTPS olarak doğrudan dağıtılabilir.
 
-## Resmi Teslim Dosyaları, Sunum ve Teknik Rapor
+## Sunum ve Teknik Rapor
 
-- **Makale Formatında PDF Rapor:** [teslim/Makale_Raporu.pdf](teslim/Makale_Raporu.pdf) (`python -m scripts.build_report_pdf`)
-- **5 Dakikalık Canlı Sunum (PPTX, konuşmacı notlarıyla):** [teslim/Sunum_5dk.pptx](teslim/Sunum_5dk.pptx) (`python -m scripts.build_pptx`)
-- **İnteraktif Web Sunumu (15 slayt, tarayıcıda açılır):** [docs/sunum.html](docs/sunum.html)
-- **Teknik Proje Raporu (formüller, tablolar ve soru–cevaplar):** [docs/PROJE_RAPORU.md](docs/PROJE_RAPORU.md)
+- **İnteraktif Sunum (15 slayt, tarayıcıda açılır / PDF kaydedilir):** [docs/sunum.html](docs/sunum.html)
+- **Teknik Proje Raporu (formüller, tablolar ve jüri soru–cevapları):** [docs/PROJE_RAPORU.md](docs/PROJE_RAPORU.md)
 - **Saf NumPy Algoritma Referansı:** [docs/ALGORITMALAR.md](docs/ALGORITMALAR.md)
 
 ## Lisans
@@ -122,33 +128,83 @@ Bu proje [MIT Lisansı](LICENSE) ile lisanslanmıştır.
 
 ## Sonuçlar (saf NumPy, ayarda kullanılmamış test tohumları 1000+)
 
-> Donanım / Ortam: 12th Gen Intel Core i7-12700H, 16 GB RAM, Python 3.12.10, NumPy 2.5.4 (tek süreç).
+**Ölçüm ortamı:** Intel Xeon @ 2.10GHz, 2 çekirdek, 7.8 GB, Python 3.13.18, NumPy 2.5.3. Süreler bu makineye aittir; `benchmark.py` ile kendi makinenizde yeniden ölçülür.
 
-### Düz ızgara (0°, 20 test numunesi)
+**Düz Izgara (0°, 20 test numunesi):**
 
-| Yöntem | Kesin IoU | Kesin F1 | Tol-F1 (≤2 px) | Ortalama Süre |
+| Yöntem | Kesin IoU | Kesin F1 | Tol-F1 (≤ 2 px) | Ortalama Süre |
 |---|---|---|---|---|
-| legacy (ilk sürüm) | 0.262 ± 0.056 | 0.412 ± 0.074 | 0.593 ± 0.106 | 0.72 s |
-| gabor | 0.657 ± 0.058 | 0.792 ± 0.042 | 0.966 ± 0.024 | 4.11 s |
-| **hybrid** | **0.658 ± 0.057** | **0.792 ± 0.041** | **0.969 ± 0.024** | 5.59 s |
+| Legacy (ilk sürüm) | 0.262 | 0.412 | 0.593 ± 0.106 | 0.41 s |
+| Gabor (hızlı) | 0.659 | 0.793 | 0.972 ± 0.025 | 2.26 s |
+| **Hybrid (Gabor + Sato)** | **0.663** | **0.796** | **0.978 ± 0.016** | 3.02 s |
 
-### Çok açılı ızgara (10 test numunesi / açı) ve çiziksiz ekran özgüllüğü
+Hibrit − Gabor eşleşik Tol-F1 farkı +0.006 (t = 1.74, 17 numunede önde / 3 geride): %5 düzeyinde anlamlı değildir; Sato'nun katkısı bu veri kümesinde kanıtlanamamıştır.
 
-| Açı | `legacy` Tol-F1 | `hybrid` Kesin IoU | `hybrid` Kesin F1 | `hybrid` Tol-F1 |
+**Çok Açılı Dayanıklılık (10 test numunesi / açı):**
+
+| Izgara Açısı | Legacy Tol-F1 | Hybrid Kesin IoU | Hybrid Kesin F1 | Hybrid Tol-F1 |
 |---|---|---|---|---|
-| 0° | 0.589 ± 0.125 | 0.637 | 0.777 | **0.962 ± 0.021** |
-| 12° | 0.603 ± 0.165 | 0.613 | 0.755 | **0.939 ± 0.045** |
-| 30° | 0.603 ± 0.110 | 0.628 | 0.769 | **0.950 ± 0.030** |
-| 45° | 0.596 ± 0.096 | 0.620 | 0.764 | **0.946 ± 0.031** |
+| 0° | 0.589 ± 0.125 | 0.642 | 0.780 | **0.970 ± 0.016** |
+| 12° | 0.603 ± 0.165 | 0.556 | 0.688 | **0.854 ± 0.204** |
+| 30° | 0.603 ± 0.110 | 0.609 | 0.753 | **0.933 ± 0.035** |
+| 45° | 0.596 ± 0.096 | 0.629 | 0.771 | **0.958 ± 0.026** |
 
-- **Çiziksiz (temiz) ekran özgüllüğü:** 4 açıda 16 temiz test numunesinin **16 / 16'sında doğru `PASS`** (`%0.0` yanlış alarm alanı; kontrast-SNR kapısı kapalıyken `0 / 16 PASS`).
-- **Gürültüye uyarlamalı geçiş (Immerkaer):** `σ_n = 10` yüksek gürültüde sabit hibrit `0.082` iken uyarlamalı hibrit **`0.690`**.
+12° ızgarada 2/10 numunede (tohum 1003, 1006) yanlış pozitif taşması vardır (Tol-Kesinlik < 0.5); nedeni incelenmemiştir.
 
-> Tol-F1: tahmin/GT pikselleri birbirine ≤ 2 px uzaktaysa doğru sayılır (çatlak tespiti
-> literatüründe standart). Piksel IoU, 1–3 px genişliğindeki çiziklerde etiket kaymalarına
-> çok duyarlı olduğundan ikisi birlikte raporlanır.
+### Ablasyon Deneyi (`experiments.py`)
+
+10 test tohumunda (`1000..1009`), 0° ve 45° ızgara; ortalama değerler:
+
+![Ablasyon Deneyi](assets/ablation_chart.png)
+
+| Konfigürasyon | 0° Tol-F1 | 45° Tol-F1 | 0° Kesin IoU |
+|---|---|---|---|
+| Tam Hat (Hybrid) | 0.970 | 0.958 | 0.642 |
+| − Moisan PSD Yok | 0.970 | 0.886 | 0.642 |
+| − Yinelemeli Notch Yok | 0.970 | 0.960 | 0.642 |
+| − Eski Sıra (Homo→Notch) | 0.959 | 0.941 | 0.638 |
+| − Yerel CFAR Yok | 0.925 | 0.837 | 0.613 |
+| − Sato Yok (Yalnız Gabor) | 0.964 | 0.943 | 0.638 |
+| − Gabor Yok (Yalnız Sato) | 0.650 | 0.563 | 0.430 |
+| − Yoğunluk İnceltme Yok | 0.971 | 0.959 | 0.614 |
+| İlk Sürüm (Legacy) | 0.589 | 0.596 | 0.259 |
+
+PSD ve yerel CFAR 45°'de belirleyicidir (0.958 → 0.886 ve 0.837); Gabor çıkarılınca skor çöker. Sato (0.964/0.943) ve yinelemeli çentik (0.970/0.960) çıkarıldığında fark standart sapmaların çok altındadır; bu adımların katkısı bu veri kümesinde ölçülememiştir.
+
+### Gürültü Dayanıklılığı (Tol-F1, 0°, 10 test tohumu)
+
+| Yöntem | σ=0 | σ=3 | σ=6 | σ=8 | σ=10 | σ=12 | σ=15 | σ=20 |
+|---|---|---|---|---|---|---|---|---|
+| Legacy | 0.628 | 0.602 | 0.584 | 0.540 | 0.395 | 0.278 | 0.194 | 0.175 |
+| Gabor | 0.983 | 0.977 | 0.951 | 0.941 | 0.920 | 0.905 | 0.620 | 0.143 |
+| Hybrid (sabit) | 0.992 | 0.979 | 0.958 | 0.778 | 0.347 | 0.173 | 0.089 | 0.085 |
+| Hybrid (uyarlamalı) | 0.992 | 0.979 | 0.958 | 0.941 | 0.929 | 0.924 | 0.736 | 0.166 |
+
+Sabit hibrit hat σ=10'da 0.347'e çöker; gürültüye uyarlamalı sürüm (σ̂ > 7.5 ⇒ Sato kapalı) 0.929 korur. σ=20'de tüm yöntemler başarısızdır (çalışma sınırı).
+
+### Çiziksiz görüntüler ve çizik sayısı
+
+- Çizik-kanıtı kapısı (τ = 20, yalnız σ̂ ≤ 7.5): çiziksiz 16 test numunesinin 16'si PASS (kapı olmadan 16'si FAIL).
+- **Sınırlama:** Yöntem görüntü başına ≥ 4 çizik için kalibredir. Tol-F1: 1 çizik 0.01, 2 çizik 0.51, 4+ çizik 0.97–0.99.
+
+| Toplam çizik (belirgin+silik) | Tol-Kesinlik | Tol-Duyarlılık | Tol-F1 |
+|---|---|---|---|
+| 1 (1+0) | 0.007 | 0.625 | 0.015 |
+| 2 (2+0) | 0.504 | 1.000 | 0.514 |
+| 4 (3+1) | 0.992 | 0.981 | 0.986 |
+| 7 (5+2) | 0.991 | 0.959 | 0.974 |
+| 11 (8+3) | 0.996 | 0.965 | 0.980 |
+
+### Saf NumPy Adım Süreleri
+
+![Süre Dağılımı](assets/timing_breakdown.png)
+
+512×512 görüntüde toplam **3.02 s** (Tablo "Düz ızgara" ile aynı koşu): FFT + Notch 286 ms (%9.5), Homomorfik 354 ms (%11.7), Gabor + Sato 1234 ms (%40.9), Segmentasyon 1146 ms (%37.9).
+Açık FFT, `np.fft`'ye göre bağıl hata 9.3e-16 (512²) / 2.2e-15 (1080×1920); ancak 3× – 63× daha yavaştır.
 
 ## Notlar
 
-- Parametreler yalnızca doğrulama tohumlarında (`0..N-1`) ayarlanır, test tohumlarında (`1000+`) raporlanır.
+- Parametreler yalnızca doğrulama tohumlarında (`0..15`) ayarlanır, test tohumlarında (`1000+`) raporlanır.
 - Sonuçlar sentetik veriye aittir; gerçek ekran fotoğraflarında yeniden ayar gerekebilir.
+- Yöntem görüntü başına ≥ 4 çizik için kalibredir; 1–2 çizikli görüntülerde başarı düşer.
+- Kanıt kapısı yalnız σ̂ ≤ 7.5 için etkindir; ızgaraya paralel çizikler test edilmemiştir.

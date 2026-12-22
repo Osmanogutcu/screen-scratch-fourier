@@ -43,14 +43,6 @@ def test_demo_and_overrides():
     assert bad.status_code == 400
 
 
-def test_demo_clean_screen_passes():
-    r = client.post("/api/demo", data={"seed": 1001, "grid_angle": 45, "clean": "true"})
-    assert r.status_code == 200
-    data = r.json()
-    assert data["quality"]["status"] == "PASS"
-    assert data["metrics"]["Tol_F1"] == 1.0
-
-
 def test_analyze_valid_and_corrupt():
     img, _, _ = generate_screen_sample(size=256, seed=7)
     buf = io.BytesIO()

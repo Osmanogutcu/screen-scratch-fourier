@@ -22,7 +22,7 @@ import matplotlib.pyplot as plt
 
 from src.synthetic import generate_screen_sample
 from src.pipeline import LEGACY_CONFIG, PRESETS, PipelineConfig, run_pipeline
-from src.evaluator import analyze_damage, classify_quality, compute_academic_metrics, compute_tolerance_metrics
+from src.evaluator import compute_academic_metrics, compute_tolerance_metrics
 
 DARK_BG = "#0b1120"
 CARD_BG = "#111827"
@@ -120,50 +120,6 @@ def run_noise_curve(seeds: list[int], sigmas=(0.0, 3.0, 6.0, 8.0, 10.0, 12.0, 15
     return rows, list(sigmas), curve
 
 
-def run_scratch_free_eval(seeds: list[int], angles=(0.0, 12.0, 30.0, 45.0)) -> dict:
-    """Ciziksiz (temiz) numunelerde yanlis alarm oranini SNR suzgeci oncesi ve sonrasi olcer."""
-    print("\n=== CIZIKSIZ EKRAN OZGULLUK (YANLIS ALARM) TESTI ===", flush=True)
-    cfg_on = PRESETS["hybrid"]
-    cfg_off = replace(cfg_on, min_contrast=0.0, snr_k=0.0)
-    total = 0
-    pass_on, pass_off = 0, 0
-    fp_pct_on, fp_pct_off = [], []
-    fp_cnt_on, fp_cnt_off = [], []
-    for ang in angles:
-        for s in seeds:
-            img, _, _ = generate_screen_sample(seed=s, grid_angle=ang, n_scratches=0, n_faint=0)
-            total += 1
-            for is_on, cfg in ((False, cfg_off), (True, cfg_on)):
-                out = run_pipeline(img, cfg)
-                dmg = analyze_damage(out["mask"], out["skeleton"])
-                ok = classify_quality(dmg)["status"] == "PASS"
-                if is_on:
-                    pass_on += int(ok)
-                    fp_pct_on.append(dmg["Damage_Percentage"])
-                    fp_cnt_on.append(dmg["Independent_Scratch_Count"])
-                else:
-                    pass_off += int(ok)
-                    fp_pct_off.append(dmg["Damage_Percentage"])
-                    fp_cnt_off.append(dmg["Independent_Scratch_Count"])
-    res = {
-        "n_samples": total,
-        "angles": list(angles),
-        "without_snr_gate": {
-            "pass_count": pass_off,
-            "mean_fp_area_pct": round(float(np.mean(fp_pct_off)), 3),
-            "mean_fp_count": round(float(np.mean(fp_cnt_off)), 1),
-        },
-        "with_snr_gate": {
-            "pass_count": pass_on,
-            "mean_fp_area_pct": round(float(np.mean(fp_pct_on)), 4),
-            "mean_fp_count": round(float(np.mean(fp_cnt_on)), 2),
-        },
-    }
-    print(f"  SNR Suzgeci Yok : PASS={pass_off}/{total}  Ort. Yanlis Alan=%{res['without_snr_gate']['mean_fp_area_pct']}  Ort. Bilesen={res['without_snr_gate']['mean_fp_count']}", flush=True)
-    print(f"  Onerilen (SNR)  : PASS={pass_on}/{total}  Ort. Yanlis Alan=%{res['with_snr_gate']['mean_fp_area_pct']}  Ort. Bilesen={res['with_snr_gate']['mean_fp_count']}", flush=True)
-    return res
-
-
 def plot_ablation(summary: list[dict], out_path: str):
     labels = [s["variant"] for s in summary][::-1]
     v0 = [s["tol_0"] for s in summary][::-1]
@@ -215,7 +171,22 @@ def plot_noise(sigmas: list[float], curve: dict, out_path: str):
     plt.close(fig)
 
 
-def plot_timings(hybrid_timings: list[dict], summary: list[dict], out_path: str):
+def timings_from_benchmark(csv_path: str = "data/processed/benchmark.csv"):
+    """Sure sonuclarinin TEK kaynagi: benchmark.csv (Tablo 3 ile ayni kosu ve ayni makine).
+
+    Donus: (hibrit adim sureleri listesi, {preset: ortalama toplam sure})."""
+    with open(csv_path, newline="", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    if not rows or "t_fourier" not in rows[0]:
+        raise SystemExit(f"{csv_path} adim surelerini icermiyor; once `python benchmark.py --seeds 20` calistirin.")
+    hybrid = [{k: float(r["t_" + k]) for k in ("fourier", "homomorphic", "enhance", "segment")}
+              for r in rows if r["preset"] == "hybrid"]
+    totals = {p: float(np.mean([float(r["time_s"]) for r in rows if r["preset"] == p]))
+              for p in sorted({r["preset"] for r in rows})}
+    return hybrid, totals
+
+
+def plot_timings(hybrid_timings: list[dict], method_times: dict, out_path: str):
     stages = ["fourier", "homomorphic", "enhance", "segment"]
     stage_labels = {"fourier": "FFT + Notch", "homomorphic": "Homomorfik", "enhance": "Gabor + Sato", "segment": "Segmentasyon"}
     stage_colors = {"fourier": "#38bdf8", "homomorphic": "#818cf8", "enhance": "#f59e0b", "segment": "#34d399"}
@@ -240,9 +211,8 @@ def plot_timings(hybrid_timings: list[dict], summary: list[dict], out_path: str)
     ax1.set_title(f"Saf NumPy Adım Süreleri (Toplam {total_ms/1000:.2f} s)", fontsize=11, fontweight="bold")
 
     # Sag: Yontem bazli toplam sure
-    pick = ["İlk Sürüm (Legacy)", "− Sato Yok (Yalnız Gabor)", "Tam Hat (Hybrid)"]
     short = ["Legacy", "Gabor", "Hybrid"]
-    t_vals = [next(s["time_0"] for s in summary if s["variant"] == p) for p in pick]
+    t_vals = [method_times[k.lower()] for k in short]
     b2 = ax2.bar(short, t_vals, color=["#94a3b8", "#fbbf24", "#38bdf8"], width=0.52)
     for bar, v in zip(b2, t_vals):
         ax2.text(bar.get_x() + bar.get_width() / 2, v + 0.08, f"{v:.2f} s", ha="center", color=TEXT_FG, fontsize=9.5, fontweight="bold")
@@ -265,9 +235,9 @@ def main():
     os.makedirs("assets", exist_ok=True)
     os.makedirs("data/processed", exist_ok=True)
 
-    ab_rows, ab_summary, h_timings = run_ablation(seeds)
+    ab_rows, ab_summary, _ = run_ablation(seeds)
+    h_timings, method_times = timings_from_benchmark()
     n_rows, sigmas, n_curve = run_noise_curve(seeds)
-    sf_summary = run_scratch_free_eval(seeds)
 
     with open("data/processed/ablation.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=["variant", "angle", "seed", "IoU", "F1", "Tol_F1", "time_s"])
@@ -281,7 +251,7 @@ def main():
 
     plot_ablation(ab_summary, "assets/ablation_chart.png")
     plot_noise(sigmas, n_curve, "assets/noise_robustness.png")
-    stage_ms, total_ms = plot_timings(h_timings, ab_summary, "assets/timing_breakdown.png")
+    stage_ms, total_ms = plot_timings(h_timings, method_times, "assets/timing_breakdown.png")
 
     with open("data/processed/experiments_summary.json", "w", encoding="utf-8") as f:
         json.dump({
@@ -289,7 +259,6 @@ def main():
             "ablation": ab_summary,
             "noise_sigmas": sigmas,
             "noise_curve": n_curve,
-            "scratch_free": sf_summary,
             "timing_ms": stage_ms,
             "timing_total_ms": total_ms,
         }, f, indent=2, ensure_ascii=False)

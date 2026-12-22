@@ -7,7 +7,9 @@ Ornek:
 """
 import argparse
 import csv
+import json
 import os
+import platform
 
 import numpy as np
 
@@ -16,6 +18,24 @@ from src.pipeline import PRESETS, run_pipeline
 from src.evaluator import compute_academic_metrics, compute_tolerance_metrics
 
 METRIC_KEYS = ("IoU", "F1_Score", "Tol_Precision", "Tol_Recall", "Tol_F1")
+STAGES = ("fourier", "homomorphic", "enhance", "segment")
+
+
+def environment_info() -> dict:
+    """Sure olcumlerinin yorumlanabilmesi icin donanim ve yazilim surumlerini toplar."""
+    cpu, ram_gb = platform.processor() or platform.machine(), None
+    try:
+        with open("/proc/cpuinfo", encoding="utf-8") as f:
+            for line in f:
+                if line.lower().startswith("model name"):
+                    cpu = line.split(":", 1)[1].strip()
+                    break
+        with open("/proc/meminfo", encoding="utf-8") as f:
+            ram_gb = round(int(f.readline().split()[1]) / 1024 / 1024, 1)
+    except OSError:
+        pass
+    return {"cpu": cpu, "cores": os.cpu_count(), "ram_gb": ram_gb, "os": platform.platform(),
+            "python": platform.python_version(), "numpy": np.__version__}
 
 
 def evaluate(cfg, seeds, sample_kwargs=None):
@@ -27,6 +47,8 @@ def evaluate(cfg, seeds, sample_kwargs=None):
         m = compute_academic_metrics(out["mask"], gt)
         m.update(compute_tolerance_metrics(out["mask"], gt, tol=2))
         m["time_s"] = out["timings"]["total"]
+        for st in STAGES:
+            m["t_" + st] = out["timings"][st]
         m["seed"] = seed
         rows.append(m)
     return rows
@@ -66,10 +88,17 @@ def main():
 
     os.makedirs(os.path.dirname(args.csv) or ".", exist_ok=True)
     with open(args.csv, "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=["preset", "angle", "seed", *METRIC_KEYS, "time_s", "Precision", "Recall"])
+        w = csv.DictWriter(f, fieldnames=["preset", "angle", "seed", *METRIC_KEYS, "time_s",
+                                                "Precision", "Recall", *("t_" + st for st in STAGES)])
         w.writeheader()
         w.writerows(all_rows)
     print(f"\nDetayli sonuclar: {args.csv}")
+
+    env_path = os.path.join("data", "processed", "environment.json")
+    os.makedirs(os.path.dirname(env_path), exist_ok=True)
+    with open(env_path, "w", encoding="utf-8") as f:
+        json.dump(environment_info(), f, indent=2, ensure_ascii=False)
+    print(f"Ortam bilgisi: {env_path}")
 
 
 if __name__ == "__main__":

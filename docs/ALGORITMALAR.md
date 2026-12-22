@@ -31,6 +31,5 @@ Bu belge, projedeki tüm Fourier ve görüntü işleme hesaplamalarının matema
 | `hysteresis_threshold(img, low, high)` | `img > low` 4-bağlı bileşenlerinden `img > high` içerenlerin korunması | `segmenter` (`segment_hysteresis`) |
 | `sauvola_threshold(img, w, k)` | İntegral görüntü ile yerel $m, s$; $T = m(1 + k(s/R - 1))$ | `segmenter` (`segment_cracks`, legacy) |
 | `sato(img, sigmas)` | Gauss türevli Hessian matrisi özdeğeri $\lambda_1$; $\max_\sigma \sigma^2 \max(\lambda_1, 0)$ | `feature_enhancement` (`multiscale_ridge`) |
-| `estimate_noise_sigma(img)` | Immerkaer Laplace-fark maskesi $N=[[1,-2,1],[-2,4,-2],[1,-2,1]]$; $\hat{\sigma}_n = \frac{\sqrt{\pi/2}}{6(W-2)(H-2)}\sum|I*N|$ | `pipeline` (gürültüye uyarlamalı yöntem seçimi + kontrast-SNR süzgeci) |
 | `resize_bilinear(img, h, w)` | Küçültmede blok ortalama + piksel merkezli bilinear enterpolasyon | `app/server` (büyük kamera yüklemeleri) |
 | `draw_line(img, p, q, ...)` | Doğru parçasına kapsül uzaklığı $d$; sert veya yumuşak (anti-aliased) çizim | `synthetic`, `scripts/make_icons.py` |
