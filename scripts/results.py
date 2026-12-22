@@ -35,6 +35,20 @@ def load_results() -> dict:
             k: _agg(rows, k) for k in ("IoU", "F1_Score", "Tol_F1", "time_s")
         }
 
+    # Eslesik (paired) Hybrid vs Gabor analizi (tohum bazli)
+    h_by_seed = {r["seed"]: float(r["Tol_F1"]) for r in single if r["preset"] == "hybrid"}
+    g_by_seed = {r["seed"]: float(r["Tol_F1"]) for r in single if r["preset"] == "gabor"}
+    common = sorted(set(h_by_seed) & set(g_by_seed))
+    if common:
+        diffs = np.array([h_by_seed[s] - g_by_seed[s] for s in common])
+        res["paired_hg"] = {
+            "n": len(common),
+            "wins": int((diffs > 0).sum()),
+            "ties": int((diffs == 0).sum()),
+            "losses": int((diffs < 0).sum()),
+            "mean_diff": float(diffs.mean()),
+        }
+
     ang = _read_csv(PROC / "benchmark_angles.csv")
     for a in sorted({float(r["angle"]) for r in ang}):
         res["angles"][a] = {}

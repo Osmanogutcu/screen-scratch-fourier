@@ -5,16 +5,16 @@ Ekran yüzeyindeki çizik/çatlakları, piksel ızgarası ve moiré gibi periyod
 
 ![Örnek Analiz Paneli](assets/analiz_paneli.jpg)
 
-## Şeffaf Hesaplama (Kara Kutu Yok)
+## Şeffaf Hesaplama (Hesaplama Çekirdeğinde Kara Kutu Yok)
 
-Üretim kodunda (`src/`, `app/`, `main.py`) OpenCV, scikit-image, SciPy ve hatta hazır `np.fft` bile kullanılmaz.
-- **2B Hızlı Fourier Dönüşümü (FFT):** [src/npfft.py](src/npfft.py) içinde 2'nin kuvvetleri için **Cooley–Tukey radix-2**, keyfi boyutlar için **Bluestein (chirp-z)** algoritması olarak açıkça yazılmıştır.
-- **Görüntü işleme temelleri:** Gauss bulanıklaştırma, Gabor çekirdeği, blok 2B korelasyon, morfolojik işlemler, medyan filtresi, vektörize union-find bağlı bileşen etiketleme, Zhang–Suen iskelet çıkarma, Otsu / Sauvola / histerezis eşikleme ve Sato Hessian filtresinin tamamı **[src/npimg.py](src/npimg.py)** içinde açık formüllerle yazılmıştır.
+Hesaplama çekirdeğinde (`src/`) **yalnızca NumPy ve Python standart kütüphanesi** kullanılır; üretim kodunda (`src/`, `app/`, `main.py`) OpenCV, scikit-image, SciPy ve hazır `np.fft` kesinlikle yer almaz (Pillow yalnızca dosya okuma/yazma, Matplotlib yalnızca CLI/rapor grafiği çizimi içindir).
+- **2B Hızlı Fourier Dönüşümü (FFT):** [src/npfft.py](src/npfft.py) içinde 2'nin kuvvetleri için **Cooley–Tukey radix-2**, keyfi boyutlar için **Bluestein (chirp-z)** algoritması olarak açıkça yazılmıştır (`np.fft` ile bağıl hata `~1e-15`).
+- **Görüntü işleme temelleri:** Gauss bulanıklaştırma, Gabor çekirdeği, blok 2B korelasyon, morfolojik işlemler, medyan filtresi, vektörize union-find bağlı bileşen etiketleme, Zhang–Suen iskelet çıkarma, Otsu / Sauvola / histerezis eşikleme, Sato Hessian filtresi ve Immerkaer gürültü kestiriminin tamamı **[src/npimg.py](src/npimg.py)** içinde açık formüllerle yazılmıştır.
 
 - Ayrıntılı matematiksel formüller: **[docs/ALGORITMALAR.md](docs/ALGORITMALAR.md)**
-- Referans eşdeğerlik testleri: `tests/test_npfft_reference.py` (`np.fft` ile) ve `tests/test_npimg_reference.py` (OpenCV / SciPy / scikit-image ile)
-- Yasaklı import / `np.fft` koruması: `tests/test_no_blackbox.py`
-- Her çalışmada ara değerler (FFT tepeleri, Otsu/histerezis eşikleri, şekil filtresi bileşen sayıları, adım süreleri) **`trace`** olarak raporlanır.
+- Referans eşdeğerlik testleri (**30 / 30 test**): `tests/test_npfft_reference.py`, `tests/test_npimg_reference.py`, `tests/test_noise_adaptive.py`, `tests/test_scratch_free.py`, `tests/test_api.py`
+- Yasaklı import / saf NumPy çekirdek koruması: `tests/test_no_blackbox.py`
+- Her çalışmada ara değerler (FFT tepeleri, Otsu/histerezis eşikleri, şekil ve kontrast-SNR bileşen sayıları, Immerkaer gürültü tahmini, adım süreleri) **`trace`** olarak raporlanır.
 
 ## Hat (pipeline)
 
@@ -77,7 +77,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe benchmark.py --seeds 20 --presets legacy gabor hybrid
 
 # Çok açılı ızgara testi
-.\.venv\Scripts\python.exe benchmark.py --seeds 6 --presets legacy hybrid --angles 0 12 30 45 --csv data/processed/benchmark_angles.csv
+.\.venv\Scripts\python.exe benchmark.py --seeds 10 --presets legacy hybrid --angles 0 12 30 45 --csv data/processed/benchmark_angles.csv
 
 # Parametre ayarı (doğrulama tohumları 0..N-1)
 .\.venv\Scripts\python.exe tune.py --seeds 8
@@ -108,10 +108,12 @@ docker run -p 8000:8000 screen-scratch-fourier
 
 `Dockerfile` yalnızca `requirements.txt` (saf NumPy + FastAPI) kurar; [render.yaml](render.yaml) Blueprint dosyası ile Render üzerinde (veya Railway / Fly.io'da) ücretsiz HTTPS olarak doğrudan dağıtılabilir.
 
-## Sunum ve Teknik Rapor
+## Resmi Teslim Dosyaları, Sunum ve Teknik Rapor
 
-- **İnteraktif Sunum (15 slayt, tarayıcıda açılır / PDF kaydedilir):** [docs/sunum.html](docs/sunum.html)
-- **Teknik Proje Raporu (formüller, tablolar ve jüri soru–cevapları):** [docs/PROJE_RAPORU.md](docs/PROJE_RAPORU.md)
+- **Makale Formatında PDF Rapor:** [teslim/Makale_Raporu.pdf](teslim/Makale_Raporu.pdf) (`python -m scripts.build_report_pdf`)
+- **5 Dakikalık Canlı Sunum (PPTX, konuşmacı notlarıyla):** [teslim/Sunum_5dk.pptx](teslim/Sunum_5dk.pptx) (`python -m scripts.build_pptx`)
+- **İnteraktif Web Sunumu (15 slayt, tarayıcıda açılır):** [docs/sunum.html](docs/sunum.html)
+- **Teknik Proje Raporu (formüller, tablolar ve soru–cevaplar):** [docs/PROJE_RAPORU.md](docs/PROJE_RAPORU.md)
 - **Saf NumPy Algoritma Referansı:** [docs/ALGORITMALAR.md](docs/ALGORITMALAR.md)
 
 ## Lisans
@@ -120,22 +122,27 @@ Bu proje [MIT Lisansı](LICENSE) ile lisanslanmıştır.
 
 ## Sonuçlar (saf NumPy, ayarda kullanılmamış test tohumları 1000+)
 
+> Donanım / Ortam: 12th Gen Intel Core i7-12700H, 16 GB RAM, Python 3.12.10, NumPy 2.5.4 (tek süreç).
+
 ### Düz ızgara (0°, 20 test numunesi)
 
-| Yöntem | IoU | F1 | Tol-F1 (≤2 px) | Süre |
+| Yöntem | Kesin IoU | Kesin F1 | Tol-F1 (≤2 px) | Ortalama Süre |
 |---|---|---|---|---|
-| legacy (ilk sürüm) | 0.262 | 0.412 | 0.593 ± 0.106 | 0.18 s |
-| gabor | 0.634 | 0.774 | 0.972 ± 0.024 | 1.47 s |
-| **hybrid** | **0.641** | **0.780** | **0.981 ± 0.018** | 2.47 s |
+| legacy (ilk sürüm) | 0.262 ± 0.056 | 0.412 ± 0.074 | 0.593 ± 0.106 | 0.72 s |
+| gabor | 0.657 ± 0.058 | 0.792 ± 0.042 | 0.966 ± 0.024 | 4.11 s |
+| **hybrid** | **0.658 ± 0.057** | **0.792 ± 0.041** | **0.969 ± 0.024** | 5.59 s |
 
-### Çok açılı ızgara (6 test numunesi / açı)
+### Çok açılı ızgara (10 test numunesi / açı) ve çiziksiz ekran özgüllüğü
 
-| Açı | `legacy` Tol-F1 | `hybrid` IoU | `hybrid` F1 | `hybrid` Tol-F1 |
+| Açı | `legacy` Tol-F1 | `hybrid` Kesin IoU | `hybrid` Kesin F1 | `hybrid` Tol-F1 |
 |---|---|---|---|---|
-| 0° | 0.612 ± 0.069 | 0.616 | 0.761 | **0.975 ± 0.017** |
-| 12° | 0.632 ± 0.120 | 0.528 | 0.663 | **0.846 ± 0.237** |
-| 30° | 0.629 ± 0.102 | 0.580 | 0.728 | **0.935 ± 0.056** |
-| 45° | 0.587 ± 0.109 | 0.610 | 0.756 | **0.971 ± 0.016** |
+| 0° | 0.589 ± 0.125 | 0.637 | 0.777 | **0.962 ± 0.021** |
+| 12° | 0.603 ± 0.165 | 0.613 | 0.755 | **0.939 ± 0.045** |
+| 30° | 0.603 ± 0.110 | 0.628 | 0.769 | **0.950 ± 0.030** |
+| 45° | 0.596 ± 0.096 | 0.620 | 0.764 | **0.946 ± 0.031** |
+
+- **Çiziksiz (temiz) ekran özgüllüğü:** 4 açıda 16 temiz test numunesinin **16 / 16'sında doğru `PASS`** (`%0.0` yanlış alarm alanı; kontrast-SNR kapısı kapalıyken `0 / 16 PASS`).
+- **Gürültüye uyarlamalı geçiş (Immerkaer):** `σ_n = 10` yüksek gürültüde sabit hibrit `0.082` iken uyarlamalı hibrit **`0.690`**.
 
 > Tol-F1: tahmin/GT pikselleri birbirine ≤ 2 px uzaktaysa doğru sayılır (çatlak tespiti
 > literatüründe standart). Piksel IoU, 1–3 px genişliğindeki çiziklerde etiket kaymalarına

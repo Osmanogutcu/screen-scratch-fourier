@@ -11,7 +11,8 @@ from src.fourier_filter import (compute_fft, auto_detect_peaks, create_gaussian_
 from src.feature_enhancement import (DEFAULT_ANGLES, build_gabor_filter_bank, apply_gabor_bank,
                                      directional_tophat, directional_line_opening, multiscale_ridge,
                                      fuse_responses, local_response_normalize)
-from src.segmenter import segment_cracks, segment_hysteresis, refine_with_intensity, extract_skeleton
+from src.segmenter import (segment_cracks, segment_hysteresis, refine_with_intensity,
+                           filter_by_contrast_snr, extract_skeleton)
 
 
 @dataclass
@@ -50,6 +51,8 @@ class PipelineConfig:
     refine: bool = True
     refine_block: int = 15
     refine_delta: float = 4.0
+    min_contrast: float = 9.5            # fiziksel kararma tabani (0 = kapali)
+    snr_k: float = 1.9                   # bilesen kararma / gurultu sigma esigi (0 = kapali)
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -60,7 +63,7 @@ LEGACY_CONFIG = PipelineConfig(
     peak_method="global", notch_d0=8.0, notch_iterations=1, notch_before_homomorphic=False,
     use_psd=False, homomorphic_pad=0, enhancer="legacy", gabor_angles=(0, 45, 90, 135),
     gabor_scales=((3.0, 10.0),), gabor_zero_mean=False, line_length=9,
-    response_norm_sigma=0.0, segmenter="sauvola", refine=False,
+    response_norm_sigma=0.0, segmenter="sauvola", refine=False, min_contrast=0.0, snr_k=0.0,
 )
 
 PRESETS = {
@@ -96,7 +99,8 @@ def enhance(spatial_restored: np.ndarray, cfg: PipelineConfig) -> np.ndarray:
 
 
 def segment(enhanced: np.ndarray, spatial_restored: np.ndarray, cfg: PipelineConfig,
-            trace: dict | None = None) -> np.ndarray:
+            trace: dict | None = None, reference_gray: np.ndarray | None = None,
+            noise_sigma: float = 0.0) -> np.ndarray:
     if cfg.segmenter == "sauvola":
         mask = segment_cracks(enhanced, window_size=25, k=0.15, trace=trace)
     elif cfg.segmenter == "hysteresis":
@@ -105,6 +109,9 @@ def segment(enhanced: np.ndarray, spatial_restored: np.ndarray, cfg: PipelineCon
         raise ValueError(f"Bilinmeyen segmenter: {cfg.segmenter}")
     if cfg.refine:
         mask = refine_with_intensity(mask, spatial_restored, cfg.refine_block, cfg.refine_delta)
+    if (cfg.min_contrast > 0 or cfg.snr_k > 0) and reference_gray is not None:
+        mask = filter_by_contrast_snr(mask, reference_gray, noise_sigma, cfg.refine_block,
+                                      cfg.min_contrast, cfg.snr_k, trace=trace)
     return mask
 
 
@@ -172,7 +179,7 @@ def run_pipeline(raw_img: np.ndarray, cfg: PipelineConfig | None = None) -> dict
 
     seg_trace: dict = {}
     t = time.perf_counter()
-    mask = segment(enhanced, restored, cfg, trace=seg_trace)
+    mask = segment(enhanced, restored, cfg, trace=seg_trace, reference_gray=notched, noise_sigma=sigma_est)
     skeleton = extract_skeleton(mask)
     timings["segment"] = time.perf_counter() - t
     timings["total"] = time.perf_counter() - t0
@@ -186,6 +193,8 @@ def run_pipeline(raw_img: np.ndarray, cfg: PipelineConfig | None = None) -> dict
         "high_thr": seg_trace.get("high_thr"),
         "n_components_before": seg_trace.get("n_components_before"),
         "n_components_after_shape_filter": seg_trace.get("n_components_after_shape_filter"),
+        "n_components_after_snr": seg_trace.get("n_components_after_snr"),
+        "contrast_snr_thr": seg_trace.get("contrast_snr_thr"),
         "refine_delta": float(cfg.refine_delta) if cfg.refine else None,
         "noise_sigma_est": round(float(sigma_est), 2),
         "enhancer_used": enh_cfg.enhancer,

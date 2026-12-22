@@ -22,7 +22,7 @@ import matplotlib.pyplot as plt
 
 from src.synthetic import generate_screen_sample
 from src.pipeline import LEGACY_CONFIG, PRESETS, PipelineConfig, run_pipeline
-from src.evaluator import compute_academic_metrics, compute_tolerance_metrics
+from src.evaluator import analyze_damage, classify_quality, compute_academic_metrics, compute_tolerance_metrics
 
 DARK_BG = "#0b1120"
 CARD_BG = "#111827"
@@ -118,6 +118,50 @@ def run_noise_curve(seeds: list[int], sigmas=(0.0, 3.0, 6.0, 8.0, 10.0, 12.0, 15
             line.append(f"{name}={mu:.4f}")
         print(f"  sigma={sg:4.1f}: " + "  ".join(line), flush=True)
     return rows, list(sigmas), curve
+
+
+def run_scratch_free_eval(seeds: list[int], angles=(0.0, 12.0, 30.0, 45.0)) -> dict:
+    """Ciziksiz (temiz) numunelerde yanlis alarm oranini SNR suzgeci oncesi ve sonrasi olcer."""
+    print("\n=== CIZIKSIZ EKRAN OZGULLUK (YANLIS ALARM) TESTI ===", flush=True)
+    cfg_on = PRESETS["hybrid"]
+    cfg_off = replace(cfg_on, min_contrast=0.0, snr_k=0.0)
+    total = 0
+    pass_on, pass_off = 0, 0
+    fp_pct_on, fp_pct_off = [], []
+    fp_cnt_on, fp_cnt_off = [], []
+    for ang in angles:
+        for s in seeds:
+            img, _, _ = generate_screen_sample(seed=s, grid_angle=ang, n_scratches=0, n_faint=0)
+            total += 1
+            for is_on, cfg in ((False, cfg_off), (True, cfg_on)):
+                out = run_pipeline(img, cfg)
+                dmg = analyze_damage(out["mask"], out["skeleton"])
+                ok = classify_quality(dmg)["status"] == "PASS"
+                if is_on:
+                    pass_on += int(ok)
+                    fp_pct_on.append(dmg["Damage_Percentage"])
+                    fp_cnt_on.append(dmg["Independent_Scratch_Count"])
+                else:
+                    pass_off += int(ok)
+                    fp_pct_off.append(dmg["Damage_Percentage"])
+                    fp_cnt_off.append(dmg["Independent_Scratch_Count"])
+    res = {
+        "n_samples": total,
+        "angles": list(angles),
+        "without_snr_gate": {
+            "pass_count": pass_off,
+            "mean_fp_area_pct": round(float(np.mean(fp_pct_off)), 3),
+            "mean_fp_count": round(float(np.mean(fp_cnt_off)), 1),
+        },
+        "with_snr_gate": {
+            "pass_count": pass_on,
+            "mean_fp_area_pct": round(float(np.mean(fp_pct_on)), 4),
+            "mean_fp_count": round(float(np.mean(fp_cnt_on)), 2),
+        },
+    }
+    print(f"  SNR Suzgeci Yok : PASS={pass_off}/{total}  Ort. Yanlis Alan=%{res['without_snr_gate']['mean_fp_area_pct']}  Ort. Bilesen={res['without_snr_gate']['mean_fp_count']}", flush=True)
+    print(f"  Onerilen (SNR)  : PASS={pass_on}/{total}  Ort. Yanlis Alan=%{res['with_snr_gate']['mean_fp_area_pct']}  Ort. Bilesen={res['with_snr_gate']['mean_fp_count']}", flush=True)
+    return res
 
 
 def plot_ablation(summary: list[dict], out_path: str):
@@ -223,6 +267,7 @@ def main():
 
     ab_rows, ab_summary, h_timings = run_ablation(seeds)
     n_rows, sigmas, n_curve = run_noise_curve(seeds)
+    sf_summary = run_scratch_free_eval(seeds)
 
     with open("data/processed/ablation.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=["variant", "angle", "seed", "IoU", "F1", "Tol_F1", "time_s"])
@@ -244,6 +289,7 @@ def main():
             "ablation": ab_summary,
             "noise_sigmas": sigmas,
             "noise_curve": n_curve,
+            "scratch_free": sf_summary,
             "timing_ms": stage_ms,
             "timing_total_ms": total_ms,
         }, f, indent=2, ensure_ascii=False)

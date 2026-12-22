@@ -237,6 +237,7 @@ def demo(
     grid_angle: float = Form(0.0),
     preset: str = Form("hybrid"),
     noise_sigma: float | None = Form(None),
+    clean: bool = Form(False),
     notch_d0: float | None = Form(None),
     high_k: float | None = Form(None),
     min_length: float | None = Form(None),
@@ -245,7 +246,10 @@ def demo(
     if preset not in PRESETS:
         raise HTTPException(status_code=400, detail=f"Gecersiz preset: {preset}")
     cfg = _apply_overrides(PRESETS[preset], notch_d0, high_k, min_length, peak_k_sigma)
-    raw_img, gt_mask, meta = generate_screen_sample(seed=seed, grid_angle=grid_angle, noise_sigma=noise_sigma)
+    sample_kw = dict(seed=seed, grid_angle=grid_angle, noise_sigma=noise_sigma)
+    if clean:
+        sample_kw.update(n_scratches=0, n_faint=0)
+    raw_img, gt_mask, meta = generate_screen_sample(**sample_kw)
     out = run_pipeline(raw_img, cfg)
     resp = _pack_response(out, gt=gt_mask)
     resp["meta"] = meta

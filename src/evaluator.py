@@ -13,11 +13,14 @@ def compute_academic_metrics(prediction_mask: np.ndarray, ground_truth_mask: np.
     """Piksel bazli kesin (strict) metrikler."""
     pred = prediction_mask > 0
     gt = ground_truth_mask > 0
+    n_pred, n_gt = int(pred.sum()), int(gt.sum())
+    if n_pred == 0 and n_gt == 0:
+        return {"IoU": 1.0, "Precision": 1.0, "Recall": 1.0, "F1_Score": 1.0}
 
     tp = np.logical_and(pred, gt).sum()
     union = np.logical_or(pred, gt).sum()
     iou = tp / (union + 1e-8)
-    precision, recall, f1 = _prf(tp, pred.sum(), tp, gt.sum())
+    precision, recall, f1 = _prf(tp, n_pred, tp, n_gt)
 
     return {
         "IoU": round(float(iou), 4),
@@ -37,6 +40,8 @@ def compute_tolerance_metrics(prediction_mask: np.ndarray, ground_truth_mask: np
     pred = prediction_mask > 0
     gt = ground_truth_mask > 0
     n_pred, n_gt = int(pred.sum()), int(gt.sum())
+    if n_pred == 0 and n_gt == 0:
+        return {"Tol_Precision": 1.0, "Tol_Recall": 1.0, "Tol_F1": 1.0}
     if n_pred == 0 or n_gt == 0:
         return {"Tol_Precision": 0.0, "Tol_Recall": 0.0, "Tol_F1": 0.0}
 
