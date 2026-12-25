@@ -218,7 +218,17 @@ html, body {
 .field-block { margin-bottom: 0.95rem; }
 .block-label { display: block; font-size: 0.77rem; font-weight: 600; color: var(--muted); margin-bottom: 0.4rem; }
 .seg-group { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.4rem; }
-@media (min-width: 520px) { .seg-group { grid-template-columns: repeat(4, 1fr); } }
+@media (min-width: 520px) { .seg-group { grid-template-columns: repeat(4, 1fr); } .seg-group.cols-3 { grid-template-columns: repeat(3, 1fr); } }
+.full-select {
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-soft);
+  color: var(--text);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
 .seg-btn {
   padding: 0.48rem 0.5rem;
   border-radius: 10px;

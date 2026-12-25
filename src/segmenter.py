@@ -70,11 +70,13 @@ def segment_cracks(enhanced_image: np.ndarray, window_size: int = 25, k: float =
 
 def segment_hysteresis(enhanced_image: np.ndarray, low_k: float = 0.5, high_k: float = 1.0,
                        min_length: float = 20.0, min_elongation: float = 3.0,
-                       trace: dict | None = None) -> np.ndarray:
+                       trace: dict | None = None,
+                       bg_low_sigma: float = 0.0, bg_high_sigma: float = 0.0) -> np.ndarray:
     """Histerezis esikleme + sekil filtresi.
 
-    Esikler, yanitin Otsu degerine gore olceklenir. Guclu (high) piksellere bagli
-    zayif (low) pikseller de korunur; boylece soluk/ince cizik parcalari kopmaz.
+    Esikler, yanitin Otsu degerine gore olceklenir. Seyrek cizikli gercek kamera
+    goruntulerinde Otsu'nun arka plan gurultusunu bolmesini onlemek icin istege bagli
+    dayanikli medyan-MAD tabani (`med + k * 1.4826 * MAD`) uygulanir.
     """
     if enhanced_image.max() == 0:
         if trace is not None:
@@ -82,8 +84,18 @@ def segment_hysteresis(enhanced_image: np.ndarray, low_k: float = 0.5, high_k: f
                          n_components_before=0, n_components_after_shape_filter=0)
         return np.zeros_like(enhanced_image, dtype=np.uint8)
     otsu = npimg.otsu_threshold(enhanced_image)
-    low_thr = low_k * otsu
-    high_thr = high_k * otsu
+    low_thr = float(low_k * otsu)
+    high_thr = float(high_k * otsu)
+    if bg_low_sigma > 0.0 or bg_high_sigma > 0.0:
+        med = float(np.median(enhanced_image))
+        mad_sigma = 1.4826 * float(np.median(np.abs(enhanced_image.astype(np.float64) - med)))
+        if bg_low_sigma > 0.0:
+            low_thr = min(max(low_thr, med + bg_low_sigma * mad_sigma), 220.0)
+        if bg_high_sigma > 0.0:
+            high_thr = min(max(high_thr, med + bg_high_sigma * mad_sigma), 248.0)
+        if trace is not None:
+            trace["bg_median"] = round(med, 3)
+            trace["bg_mad_sigma"] = round(mad_sigma, 3)
     if trace is not None:
         trace["otsu"] = round(float(otsu), 3)
         trace["low_thr"] = round(float(low_thr), 3)
@@ -94,37 +106,39 @@ def segment_hysteresis(enhanced_image: np.ndarray, low_k: float = 0.5, high_k: f
 
 
 def refine_with_intensity(mask: np.ndarray, gray: np.ndarray, block: int = 15, delta: float = 2.0,
-                          dilate_px: int = 1) -> np.ndarray:
-    """Filtre yanitlari cizikten genis olur; maskeyi gercekten koyu olan piksellere daraltir.
-    Yerel medyandan `delta` kadar koyu pikseller (biraz genisletilmis maske icinde) tutulur."""
+                          dilate_px: int = 1, polarity: str = "dark") -> np.ndarray:
+    """Filtre yanitlari cizikten genis olur; maskeyi gercekten koyu (veya parlak) piksellere daraltir."""
     if not mask.any():
         return mask
     background = npimg.median_filter(gray, block | 1)
-    dark = gray.astype(np.int16) < (background.astype(np.int16) - delta)
+    if polarity == "bright":
+        fg = gray.astype(np.int16) > (background.astype(np.int16) + delta)
+    else:
+        fg = gray.astype(np.int16) < (background.astype(np.int16) - delta)
     if dilate_px > 0:
         se = npimg.ellipse_se(2 * dilate_px + 1, 2 * dilate_px + 1)
         region = npimg.dilate(mask > 0, se)
     else:
         region = mask > 0
-    refined = np.logical_and(region, dark)
+    refined = np.logical_and(region, fg)
     refined = remove_small_components(refined, min_area=10)
     return refined.astype(np.uint8) * 255
 
 
-def max_component_contrast(mask: np.ndarray, gray: np.ndarray, block: int = 15, smooth_sigma: float = 1.0) -> float:
+def max_component_contrast(mask: np.ndarray, gray: np.ndarray, block: int = 15, smooth_sigma: float = 1.0,
+                           polarity: str = "dark") -> float:
     """Maskedeki bilesenlerin en yuksek ortalama "gercek" kontrastini dondurur (gri seviye).
 
-    Kontrast = yerel medyan arka plan - hafif yumusatilmis gri deger. Filtre yanitlari
-    Otsu'ya gore goreli (kendi kendine olceklenen) oldugundan cizik olmayan goruntude de
-    "cizik benzeri" bilesenler uretir; bu olcu ise gercek parlaklik farkina dayanir ve
-    cizik kaniti olup olmadigini ayirt eder.
+    Koyu ciziklerde `medyan - yumusatilmis`, karanlik alan (dark-field) parlak ciziklerde
+    ise `yumusatilmis - medyan` farki olculur.
     """
     lab, n = npimg.connected_components(mask > 0, connectivity=8)
     if n == 0:
         return 0.0
     g = np.asarray(gray, dtype=np.float64)
-    diff = npimg.median_filter(np.asarray(gray, dtype=np.uint8), block | 1).astype(np.float64) \
-        - npimg.gaussian_blur(g, smooth_sigma)
+    bg = npimg.median_filter(np.asarray(gray, dtype=np.uint8), block | 1).astype(np.float64)
+    sm = npimg.gaussian_blur(g, smooth_sigma)
+    diff = (sm - bg) if polarity == "bright" else (bg - sm)
     flat = lab.ravel()
     sums = np.bincount(flat, weights=diff.ravel(), minlength=n + 1)
     counts = np.bincount(flat, minlength=n + 1)

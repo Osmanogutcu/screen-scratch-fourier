@@ -141,6 +141,25 @@ Sabit hibrit hat σ=10'da 0.347'e çöker; gürültüye uyarlamalı sürüm (σ�
 | 7 (5+2) | 0.991 | 0.959 | 0.974 |
 | 11 (8+3) | 0.996 | 0.965 | 0.980 |
 
+### Gerçek Endüstriyel Telefon Ekranı Veri Seti (`Phone_Screen / MSD`, `experiments_real.py`)
+
+Zhang vd. (*FDSNeT*, IEEE ICASSP 2022) **Mobile Phone Screen Surface Defect (MSD)** veri setinden (`data/real_phone_screen/`, 40 görüntü: 10 doğrulama + **20 ayrı test çiziği** + **10 kusursuz gerçek kamera bloğu**) elde edilen sonuçlar:
+
+![Gerçek Telefon Ekranı Veri Seti Sonuçları](../assets/real_dataset_results.png)
+
+| Yöntem (Parlak Kutup, 20 Gerçek Test Görüntüsü) | Kesin IoU | Tol-F1 (≤ 2 px) | Tol-Kesinlik (5 px) | Tol-Duyarlılık (5 px) | Tol-F1 (≤ 5 px, Shi vd.) |
+|---|---|---|---|---|---|
+| İlk Sürüm (Legacy) | 0.170 | 0.423 ± 0.318 | 0.624 | 0.634 | 0.535 ± 0.394 |
+| Hibrit — Saf Otsu (MAD Tabansız) | 0.090 | 0.210 ± 0.318 | 0.257 | 0.951 | 0.248 ± 0.366 |
+| Yalnız Gabor (+ MAD Tabanı) | 0.311 | 0.705 ± 0.205 | 0.815 | 0.861 | 0.824 ± 0.240 |
+| **Önerilen Hibrit (Gabor + Sato + MAD)** | **0.322** | **0.748 ± 0.117** | **0.891** | **0.894** | **0.885 ± 0.139** |
+
+- **Sato gerçek kamera verisinde hem ortalamayı yükseltir hem varyansı yarıya indirir:** Sentetik veride Gabor ile başa baş çıkan Sato Hessian füzyonu, gerçek kamera sensör dokusunu bastırarak Tol-F1 (≤ 5 px) ortalamasını `0.824 ± 0.240`'ten **`0.885 ± 0.139`**'e taşır (+0.061, 12/20 görüntüde üstün, eşleşik t = 1.88).
+- **Kusursuz gerçek kamera blokları:** **0 / 10 yanlış ret (FAIL: 0; 8 PASS, 2 WARN)** — MAD tabanı ve kanıt kapısı kapalıyken **10 / 10 FAIL**.
+- **Aktif piksel ızgarası + moiré bindirilmiş gerçek telefon ekranı (20 test görüntüsü):**
+  - **0° Düz Izgara:** FFT Çentik Kapalı `0.430` → **Önerilen Açık 2B FFT + Çentik `0.827`** (Tol-F1 ≤ 5 px)
+  - **45° Açılı Izgara:** FFT Çentik Kapalı `0.470` → **Önerilen Açık 2B FFT + PSD + Çentik `0.764`** (Tol-F1 ≤ 5 px)
+
 ### Saf NumPy Adım Süreleri
 
 ![Süre Dağılımı](../assets/timing_breakdown.png)
@@ -152,13 +171,11 @@ Açık FFT, `np.fft`'ye göre bağıl hata 9.3e-16 (512²) / 2.2e-15 (1080×1920
 
 ## 6. Sınırlamalar ve Gelecek Çalışmalar
 
-- Tüm kantitatif skorlar sentetik veri üzerindedir; gerçek kamera/lens için saha veri seti ve yeniden kalibrasyon gerekir.
-- Yöntem görüntü başına ≥ 4 çizik için kalibredir; 1–2 çizikli görüntülerde başarı düşer.
-- Çizik-kanıtı kapısı yalnız σ̂ ≤ 7.5 için geçerlidir; τ doğrulama tohumlarında seçilmiştir.
-- Izgaraya paralel çizikler test edilmemiştir; PASS/WARN/FAIL eşikleri sezgiseldir.
-- 12° ızgarada bazı numunelerde yanlış pozitif taşması gözlenmiştir.
-- Saf NumPy uygulaması optimize kütüphanelerden yavaştır (özellikle açık FFT).
-- Gelecek: etiketli gerçek ekran veri seti, çizik sayısından bağımsız kalibrasyon, HTTPS bulut yayını, çizik derinliği tahmini.
+- Sistem hem kontrollü sentetik hem de gerçek endüstriyel karanlık-alan telefon ekranı veri setinde (*Phone_Screen / MSD*, 40 görüntü: Tol-F1₅ = **0.885**, kusursuz bloklarda 0/10 FAIL [8 PASS, 2 WARN]) doğrulanmıştır; açık OLED/LCD ekranda el tipi telefon kamerasıyla çekilmiş etiketli saha veri seti gelecek çalışmadır.
+- Varsayılan koyu-çizik modunda salt Otsu eşiği 1–2 çizikli görüntülerde hassastır; gerçek veri modunda eklenen medyan-MAD histerezis tabanı bu sorunu çözmektedir.
+- Çizik-kanıtı kapısı yalnız σ̂ ≤ 7.5 için geçerlidir; ızgaraya tam paralel çizikler spektral tepelerle çakışabilir.
+- 12° sentetik ızgarada bazı numunelerde yanlış pozitif taşması gözlenmiştir.
+- Saf NumPy uygulaması şeffaflık odaklıdır ve C/C++ kütüphanelerinden yavaştır (~4.2 s / 512×512).
 
 ---
 

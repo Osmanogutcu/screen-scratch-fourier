@@ -47,6 +47,9 @@ def load_results() -> dict:
     res["exp"] = json.loads((PROC / "experiments_summary.json").read_text(encoding="utf-8"))
     res["env"] = json.loads((PROC / "environment.json").read_text(encoding="utf-8"))
     res["extra"] = json.loads((PROC / "extra_summary.json").read_text(encoding="utf-8"))
+    real_path = PROC / "real_summary.json"
+    if real_path.exists():
+        res["real"] = json.loads(real_path.read_text(encoding="utf-8"))
     res["tests"] = count_tests()
 
     # SURE: tek kaynak benchmark.csv (Tablo 3 ile ayni kosu). Adim dokumu de buradan hesaplanir.

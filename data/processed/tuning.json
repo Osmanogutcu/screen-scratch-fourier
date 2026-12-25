@@ -1,0 +1,1570 @@
+[
+  {
+    "params": {
+      "peak_k_sigma": 4.0,
+      "notch_d0": 4.0,
+      "gabor_scales": [
+        [
+          1.5,
+          5.0
+        ],
+        [
+          2.5,
+          8.0
+        ]
+      ],
+      "ridge_sigmas": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "low_k": 0.5,
+      "high_k": 1.4,
+      "min_length": 15.0,
+      "refine": true,
+      "refine_delta": 4.0
+    },
+    "Tol_F1": 0.9727375,
+    "Tol_F1_std": 0.020901192400195747,
+    "IoU": 0.61365
+  },
+  {
+    "params": {
+      "peak_k_sigma": 4.0,
+      "notch_d0": 4.0,
+      "gabor_scales": [
+        [
+          1.5,
+          5.0
+        ],
+        [
+          2.5,
+          8.0
+        ]
+      ],
+      "ridge_sigmas": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "low_k": 0.5,
+      "high_k": 1.4,
+      "min_length": 30.0,
+      "refine": true,
+      "refine_delta": 4.0
+    },
+    "Tol_F1": 0.9727375,
+    "Tol_F1_std": 0.020901192400195747,
+    "IoU": 0.61365
+  },
+  {
+    "params": {
+      "peak_k_sigma": 4.0,
+      "notch_d0": 5.0,
+      "gabor_scales": [
+        [
+          1.5,
+          5.0
+        ],
+        [
+          2.5,
+          8.0
+        ]
+      ],
+      "ridge_sigmas": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "low_k": 0.5,
+      "high_k": 1.4,
+      "min_length": 15.0,
+      "refine": true,
+      "refine_delta": 4.0
+    },
+    "Tol_F1": 0.97205,
+    "Tol_F1_std": 0.02197646468383848,
+    "IoU": 0.614675
+  },
+  {
+    "params": {
+      "peak_k_sigma": 4.0,
+      "notch_d0": 5.0,
+      "gabor_scales": [
+        [
+          1.5,
+          5.0
+        ],
+        [
+          2.5,
+          8.0
+        ]
+      ],
+      "ridge_sigmas": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "low_k": 0.5,
+      "high_k": 1.4,
+      "min_length": 30.0,
+      "refine": true,
+      "refine_delta": 4.0
+    },
+    "Tol_F1": 0.97205,
+    "Tol_F1_std": 0.02197646468383848,
+    "IoU": 0.614675
+  },
+  {
+    "params": {
+      "peak_k_sigma": 4.0,
+      "notch_d0": 5.0,
+      "gabor_scales": [
+        [
+          1.5,
+          5.0
+        ],
+        [
+          2.5,
+          8.0
+        ]
+      ],
+      "ridge_sigmas": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "low_k": 0.7,
+      "high_k": 1.0,
+      "min_length": 30.0,
+      "refine": true,
+      "refine_delta": 4.0
+    },
+    "Tol_F1": 0.9717125,
+    "Tol_F1_std": 0.0206293139427854,
+    "IoU": 0.626225
+  },
+  {
+    "params": {
+      "peak_k_sigma": 4.0,
+      "notch_d0": 5.0,
+      "gabor_scales": [
+        [
+          1.0,
+          4.0
+        ],
+        [
+          1.5,
+          5.0
+        ],
+        [
+          2.5,
+          8.0
+        ]
+      ],
+      "ridge_sigmas": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "low_k": 0.5,
+      "high_k": 1.4,
+      "min_length": 15.0,
+      "refine": true,
+      "refine_delta": 4.0
+    },
+    "Tol_F1": 0.9711875,
+    "Tol_F1_std": 0.021366588257136436,
+    "IoU": 0.6134124999999999
+  },
+  {
+    "params": {
+      "peak_k_sigma": 4.0,
+      "notch_d0": 5.0,
+      "gabor_scales": [
+        [
+          1.0,
+          4.0
+        ],
+        [
+          1.5,
+          5.0
+        ],
+        [
+          2.5,
+          8.0
+        ]
+      ],
+      "ridge_sigmas": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "low_k": 0.5,
+      "high_k": 1.4,
+      "min_length": 30.0,
+      "refine": true,
+      "refine_delta": 4.0
+    },
+    "Tol_F1": 0.9711875,
+    "Tol_F1_std": 0.021366588257136436,
+    "IoU": 0.6134124999999999
+  },
+  {
+    "params": {
+      "peak_k_sigma": 4.0,
+      "notch_d0": 5.0,
+      "gabor_scales": [
+        [
+          1.5,
+          5.0
+        ],
+        [
+          2.5,
+          8.0
+        ]
+      ],
+      "ridge_sigmas": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "low_k": 0.7,
+      "high_k": 1.0,
+      "min_length": 30.0,
+      "refine": true,
+      "refine_delta": 2.0
+    },
+    "Tol_F1": 0.9710625,
+    "Tol_F1_std": 0.0203507332484606,
+    "IoU": 0.6121375
+  },
+  {
+    "params": {
+      "peak_k_sigma": 4.0,
+      "notch_d0": 4.0,
+      "gabor_scales": [
+        [
+          1.5,
+          5.0
+        ],
+        [
+          2.5,
+          8.0
+        ]
+      ],
+      "ridge_sigmas": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "low_k": 0.5,
+      "high_k": 1.4,
+      "min_length": 15.0,
+      "refine": true,
+      "refine_delta": 2.0
+    },
+    "Tol_F1": 0.9710125000000001,
+    "Tol_F1_std": 0.020707452613733045,
+    "IoU": 0.5968374999999999
+  },
+  {
+    "params": {
+      "peak_k_sigma": 4.0,
+      "notch_d0": 4.0,
+      "gabor_scales": [
+        [
+          1.5,
+          5.0
+        ],
+        [
+          2.5,
+          8.0
+        ]
+      ],
+      "ridge_sigmas": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "low_k": 0.5,
+      "high_k": 1.4,
+      "min_length": 30.0,
+      "refine": true,
+      "refine_delta": 2.0
+    },
+    "Tol_F1": 0.9710125000000001,
+    "Tol_F1_std": 0.020707452613733045,
+    "IoU": 0.5968374999999999
+  },
+  {
+    "params": {
+      "peak_k_sigma": 4.0,
+      "notch_d0": 5.0,
+      "gabor_scales": [
+        [
+          1.0,
+          4.0
+        ],
+        [
+          1.5,
+          5.0
+        ],
+        [
+          2.5,
+          8.0
+        ]
+      ],
+      "ridge_sigmas": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "low_k": 0.7,
+      "high_k": 1.0,
+      "min_length": 30.0,
+      "refine": true,
+      "refine_delta": 4.0
+    },
+    "Tol_F1": 0.97075,
+    "Tol_F1_std": 0.02112806190827734,
+    "IoU": 0.6258375
+  },
+  {
+    "params": {
+      "peak_k_sigma": 4.0,
+      "notch_d0": 5.0,
+      "gabor_scales": [
+        [
+          1.5,
+          5.0
+        ],
+        [
+          2.5,
+          8.0
+        ]
+      ],
+      "ridge_sigmas": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "low_k": 0.7,
+      "high_k": 1.0,
+      "min_length": 30.0,
+      "refine": true,
+      "refine_delta": 1.0
+    },
+    "Tol_F1": 0.9705625,
+    "Tol_F1_std": 0.020277015158794945,
+    "IoU": 0.6047750000000001
+  },
+  {
+    "params": {
+      "peak_k_sigma": 4.0,
+      "notch_d0": 5.0,
+      "gabor_scales": [
+        [
+          1.0,
+          4.0
+        ],
+        [
+          1.5,
+          5.0
+        ],
+        [
+          2.5,
+          8.0
+        ]
+      ],
+      "ridge_sigmas": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "low_k": 0.7,
+      "high_k": 1.0,
+      "min_length": 30.0,
+      "refine": true,
+      "refine_delta": 2.0
+    },
+    "Tol_F1": 0.970125,
+    "Tol_F1_std": 0.020953326108281697,
+    "IoU": 0.61175
+  },
+  {
+    "params": {
+      "peak_k_sigma": 4.0,
+      "notch_d0": 5.0,
+      "gabor_scales": [
+        [
+          1.5,
+          5.0
+        ],
+        [
+          2.5,
+          8.0
+        ]
+      ],
+      "ridge_sigmas": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "low_k": 0.7,
+      "high_k": 1.0,
+      "min_length": 30.0,
+      "refine": false,
+      "refine_delta": 2.0
+    },
+    "Tol_F1": 0.970075,
+    "Tol_F1_std": 0.020292286095952815,
+    "IoU": 0.668575
+  },
+  {
+    "params": {
+      "peak_k_sigma": 4.0,
+      "notch_d0": 4.0,
+      "gabor_scales": [
+        [
+          1.5,
+          5.0
+        ],
+        [
+          2.5,
+          8.0
+        ]
+      ],
+      "ridge_sigmas": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "low_k": 0.5,
+      "high_k": 1.4,
+      "min_length": 15.0,
+      "refine": true,
+      "refine_delta": 1.0
+    },
+    "Tol_F1": 0.9697,
+    "Tol_F1_std": 0.020364368391875068,
+    "IoU": 0.5876
+  },
+  {
+    "params": {
+      "peak_k_sigma": 4.0,
+      "notch_d0": 4.0,
+      "gabor_scales": [
+        [
+          1.5,
+          5.0
+        ],
+        [
+          2.5,
+          8.0
+        ]
+      ],
+      "ridge_sigmas": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "low_k": 0.5,
+      "high_k": 1.4,
+      "min_length": 30.0,
+      "refine": true,
+      "refine_delta": 1.0
+    },
+    "Tol_F1": 0.9697,
+    "Tol_F1_std": 0.020364368391875068,
+    "IoU": 0.5876
+  },
+  {
+    "params": {
+      "peak_k_sigma": 4.0,
+      "notch_d0": 5.0,
+      "gabor_scales": [
+        [
+          1.0,
+          4.0
+        ],
+        [
+          1.5,
+          5.0
+        ],
+        [
+          2.5,
+          8.0
+        ]
+      ],
+      "ridge_sigmas": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "low_k": 0.7,
+      "high_k": 1.0,
+      "min_length": 30.0,
+      "refine": true,
+      "refine_delta": 1.0
+    },
+    "Tol_F1": 0.9696750000000001,
+    "Tol_F1_std": 0.020844828495336674,
+    "IoU": 0.6043499999999999
+  },
+  {
+    "params": {
+      "peak_k_sigma": 4.0,
+      "notch_d0": 5.0,
+      "gabor_scales": [
+        [
+          1.5,
+          5.0
+        ],
+        [
+          2.5,
+          8.0
+        ]
+      ],
+      "ridge_sigmas": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "low_k": 0.5,
+      "high_k": 1.4,
+      "min_length": 15.0,
+      "refine": true,
+      "refine_delta": 2.0
+    },
+    "Tol_F1": 0.969625,
+    "Tol_F1_std": 0.021903980802584735,
+    "IoU": 0.5973124999999999
+  },
+  {
+    "params": {
+      "peak_k_sigma": 4.0,
+      "notch_d0": 5.0,
+      "gabor_scales": [
+        [
+          1.5,
+          5.0
+        ],
+        [
+          2.5,
+          8.0
+        ]
+      ],
+      "ridge_sigmas": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "low_k": 0.5,
+      "high_k": 1.4,
+      "min_length": 30.0,
+      "refine": true,
+      "refine_delta": 2.0
+    },
+    "Tol_F1": 0.969625,
+    "Tol_F1_std": 0.021903980802584735,
+    "IoU": 0.5973124999999999
+  },
+  {
+    "params": {
+      "peak_k_sigma": 4.0,
+      "notch_d0": 5.0,
+      "gabor_scales": [
+        [
+          1.0,
+          4.0
+        ],
+        [
+          1.5,
+          5.0
+        ],
+        [
+          2.5,
+          8.0
+        ]
+      ],
+      "ridge_sigmas": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "low_k": 0.7,
+      "high_k": 1.0,
+      "min_length": 30.0,
+      "refine": false,
+      "refine_delta": 2.0
+    },
+    "Tol_F1": 0.9688875,
+    "Tol_F1_std": 0.02136009348645272,
+    "IoU": 0.6716
+  },
+  {
+    "params": {
+      "peak_k_sigma": 4.0,
+      "notch_d0": 5.0,
+      "gabor_scales": [
+        [
+          1.0,
+          4.0
+        ],
+        [
+          1.5,
+          5.0
+        ],
+        [
+          2.5,
+          8.0
+        ]
+      ],
+      "ridge_sigmas": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "low_k": 0.5,
+      "high_k": 1.4,
+      "min_length": 15.0,
+      "refine": true,
+      "refine_delta": 2.0
+    },
+    "Tol_F1": 0.9687625,
+    "Tol_F1_std": 0.021286435675096006,
+    "IoU": 0.5961
+  },
+  {
+    "params": {
+      "peak_k_sigma": 4.0,
+      "notch_d0": 5.0,
+      "gabor_scales": [
+        [
+          1.0,
+          4.0
+        ],
+        [
+          1.5,
+          5.0
+        ],
+        [
+          2.5,
+          8.0
+        ]
+      ],
+      "ridge_sigmas": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "low_k": 0.5,
+      "high_k": 1.4,
+      "min_length": 30.0,
+      "refine": true,
+      "refine_delta": 2.0
+    },
+    "Tol_F1": 0.9687625,
+    "Tol_F1_std": 0.021286435675096006,
+    "IoU": 0.5961
+  },
+  {
+    "params": {
+      "peak_k_sigma": 4.0,
+      "notch_d0": 3.0,
+      "gabor_scales": [
+        [
+          1.5,
+          5.0
+        ],
+        [
+          2.5,
+          8.0
+        ]
+      ],
+      "ridge_sigmas": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "low_k": 0.7,
+      "high_k": 1.0,
+      "min_length": 30.0,
+      "refine": true,
+      "refine_delta": 4.0
+    },
+    "Tol_F1": 0.9685125,
+    "Tol_F1_std": 0.022580602156497074,
+    "IoU": 0.6215499999999999
+  },
+  {
+    "params": {
+      "peak_k_sigma": 4.0,
+      "notch_d0": 5.0,
+      "gabor_scales": [
+        [
+          1.5,
+          5.0
+        ],
+        [
+          2.5,
+          8.0
+        ]
+      ],
+      "ridge_sigmas": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "low_k": 0.5,
+      "high_k": 1.4,
+      "min_length": 15.0,
+      "refine": true,
+      "refine_delta": 1.0
+    },
+    "Tol_F1": 0.9684125,
+    "Tol_F1_std": 0.02174697895685744,
+    "IoU": 0.588175
+  },
+  {
+    "params": {
+      "peak_k_sigma": 4.0,
+      "notch_d0": 5.0,
+      "gabor_scales": [
+        [
+          1.5,
+          5.0
+        ],
+        [
+          2.5,
+          8.0
+        ]
+      ],
+      "ridge_sigmas": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "low_k": 0.5,
+      "high_k": 1.4,
+      "min_length": 30.0,
+      "refine": true,
+      "refine_delta": 1.0
+    },
+    "Tol_F1": 0.9684125,
+    "Tol_F1_std": 0.02174697895685744,
+    "IoU": 0.588175
+  },
+  {
+    "params": {
+      "peak_k_sigma": 4.0,
+      "notch_d0": 4.0,
+      "gabor_scales": [
+        [
+          1.5,
+          5.0
+        ],
+        [
+          2.5,
+          8.0
+        ]
+      ],
+      "ridge_sigmas": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "low_k": 0.5,
+      "high_k": 1.4,
+      "min_length": 15.0,
+      "refine": false,
+      "refine_delta": 2.0
+    },
+    "Tol_F1": 0.9682375,
+    "Tol_F1_std": 0.019971100213808938,
+    "IoU": 0.611525
+  },
+  {
+    "params": {
+      "peak_k_sigma": 4.0,
+      "notch_d0": 4.0,
+      "gabor_scales": [
+        [
+          1.5,
+          5.0
+        ],
+        [
+          2.5,
+          8.0
+        ]
+      ],
+      "ridge_sigmas": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "low_k": 0.5,
+      "high_k": 1.4,
+      "min_length": 30.0,
+      "refine": false,
+      "refine_delta": 2.0
+    },
+    "Tol_F1": 0.9682375,
+    "Tol_F1_std": 0.019971100213808938,
+    "IoU": 0.611525
+  },
+  {
+    "params": {
+      "peak_k_sigma": 4.0,
+      "notch_d0": 3.0,
+      "gabor_scales": [
+        [
+          1.0,
+          4.0
+        ],
+        [
+          1.5,
+          5.0
+        ],
+        [
+          2.5,
+          8.0
+        ]
+      ],
+      "ridge_sigmas": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "low_k": 0.7,
+      "high_k": 1.0,
+      "min_length": 30.0,
+      "refine": true,
+      "refine_delta": 4.0
+    },
+    "Tol_F1": 0.9682124999999999,
+    "Tol_F1_std": 0.02424342372170233,
+    "IoU": 0.6211249999999999
+  },
+  {
+    "params": {
+      "peak_k_sigma": 4.0,
+      "notch_d0": 3.0,
+      "gabor_scales": [
+        [
+          1.5,
+          5.0
+        ],
+        [
+          2.5,
+          8.0
+        ]
+      ],
+      "ridge_sigmas": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "low_k": 0.7,
+      "high_k": 1.0,
+      "min_length": 30.0,
+      "refine": true,
+      "refine_delta": 2.0
+    },
+    "Tol_F1": 0.9679,
+    "Tol_F1_std": 0.022382079885479796,
+    "IoU": 0.6074625
+  },
+  {
+    "params": {
+      "peak_k_sigma": 4.0,
+      "notch_d0": 5.0,
+      "gabor_scales": [
+        [
+          1.5,
+          5.0
+        ],
+        [
+          2.5,
+          8.0
+        ]
+      ],
+      "ridge_sigmas": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "low_k": 0.7,
+      "high_k": 1.4,
+      "min_length": 15.0,
+      "refine": true,
+      "refine_delta": 4.0
+    },
+    "Tol_F1": 0.9678625,
+    "Tol_F1_std": 0.01867625079479284,
+    "IoU": 0.625
+  },
+  {
+    "params": {
+      "peak_k_sigma": 4.0,
+      "notch_d0": 5.0,
+      "gabor_scales": [
+        [
+          1.5,
+          5.0
+        ],
+        [
+          2.5,
+          8.0
+        ]
+      ],
+      "ridge_sigmas": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "low_k": 0.7,
+      "high_k": 1.4,
+      "min_length": 30.0,
+      "refine": true,
+      "refine_delta": 4.0
+    },
+    "Tol_F1": 0.9678625,
+    "Tol_F1_std": 0.01867625079479284,
+    "IoU": 0.625
+  },
+  {
+    "params": {
+      "peak_k_sigma": 4.0,
+      "notch_d0": 3.0,
+      "gabor_scales": [
+        [
+          1.0,
+          4.0
+        ],
+        [
+          1.5,
+          5.0
+        ],
+        [
+          2.5,
+          8.0
+        ]
+      ],
+      "ridge_sigmas": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "low_k": 0.7,
+      "high_k": 1.0,
+      "min_length": 30.0,
+      "refine": true,
+      "refine_delta": 2.0
+    },
+    "Tol_F1": 0.967675,
+    "Tol_F1_std": 0.02409189438379638,
+    "IoU": 0.6072500000000001
+  },
+  {
+    "params": {
+      "peak_k_sigma": 4.0,
+      "notch_d0": 5.0,
+      "gabor_scales": [
+        [
+          1.0,
+          4.0
+        ],
+        [
+          1.5,
+          5.0
+        ],
+        [
+          2.5,
+          8.0
+        ]
+      ],
+      "ridge_sigmas": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "low_k": 0.5,
+      "high_k": 1.4,
+      "min_length": 15.0,
+      "refine": true,
+      "refine_delta": 1.0
+    },
+    "Tol_F1": 0.9676,
+    "Tol_F1_std": 0.021091586000109144,
+    "IoU": 0.5869625
+  },
+  {
+    "params": {
+      "peak_k_sigma": 4.0,
+      "notch_d0": 5.0,
+      "gabor_scales": [
+        [
+          1.0,
+          4.0
+        ],
+        [
+          1.5,
+          5.0
+        ],
+        [
+          2.5,
+          8.0
+        ]
+      ],
+      "ridge_sigmas": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "low_k": 0.5,
+      "high_k": 1.4,
+      "min_length": 30.0,
+      "refine": true,
+      "refine_delta": 1.0
+    },
+    "Tol_F1": 0.9676,
+    "Tol_F1_std": 0.021091586000109144,
+    "IoU": 0.5869625
+  },
+  {
+    "params": {
+      "peak_k_sigma": 4.0,
+      "notch_d0": 3.0,
+      "gabor_scales": [
+        [
+          1.5,
+          5.0
+        ],
+        [
+          2.5,
+          8.0
+        ]
+      ],
+      "ridge_sigmas": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "low_k": 0.7,
+      "high_k": 1.0,
+      "min_length": 30.0,
+      "refine": true,
+      "refine_delta": 1.0
+    },
+    "Tol_F1": 0.96755,
+    "Tol_F1_std": 0.022327785380552204,
+    "IoU": 0.6000875
+  },
+  {
+    "params": {
+      "peak_k_sigma": 4.0,
+      "notch_d0": 3.0,
+      "gabor_scales": [
+        [
+          1.0,
+          4.0
+        ],
+        [
+          1.5,
+          5.0
+        ],
+        [
+          2.5,
+          8.0
+        ]
+      ],
+      "ridge_sigmas": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "low_k": 0.7,
+      "high_k": 1.0,
+      "min_length": 30.0,
+      "refine": true,
+      "refine_delta": 1.0
+    },
+    "Tol_F1": 0.9673875000000001,
+    "Tol_F1_std": 0.02408077228308929,
+    "IoU": 0.5999625
+  },
+  {
+    "params": {
+      "peak_k_sigma": 4.0,
+      "notch_d0": 5.0,
+      "gabor_scales": [
+        [
+          1.5,
+          5.0
+        ],
+        [
+          2.5,
+          8.0
+        ]
+      ],
+      "ridge_sigmas": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "low_k": 0.7,
+      "high_k": 1.4,
+      "min_length": 15.0,
+      "refine": true,
+      "refine_delta": 2.0
+    },
+    "Tol_F1": 0.9672625,
+    "Tol_F1_std": 0.018354559208817848,
+    "IoU": 0.6112875
+  },
+  {
+    "params": {
+      "peak_k_sigma": 4.0,
+      "notch_d0": 5.0,
+      "gabor_scales": [
+        [
+          1.5,
+          5.0
+        ],
+        [
+          2.5,
+          8.0
+        ]
+      ],
+      "ridge_sigmas": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "low_k": 0.7,
+      "high_k": 1.4,
+      "min_length": 30.0,
+      "refine": true,
+      "refine_delta": 2.0
+    },
+    "Tol_F1": 0.9672625,
+    "Tol_F1_std": 0.018354559208817848,
+    "IoU": 0.6112875
+  },
+  {
+    "params": {
+      "peak_k_sigma": 4.0,
+      "notch_d0": 3.0,
+      "gabor_scales": [
+        [
+          1.5,
+          5.0
+        ],
+        [
+          2.5,
+          8.0
+        ]
+      ],
+      "ridge_sigmas": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "low_k": 0.7,
+      "high_k": 1.0,
+      "min_length": 30.0,
+      "refine": false,
+      "refine_delta": 2.0
+    },
+    "Tol_F1": 0.9670625,
+    "Tol_F1_std": 0.022162351945359957,
+    "IoU": 0.6689875000000001
+  },
+  {
+    "params": {
+      "peak_k_sigma": 4.0,
+      "notch_d0": 3.0,
+      "gabor_scales": [
+        [
+          1.0,
+          4.0
+        ],
+        [
+          1.5,
+          5.0
+        ],
+        [
+          2.5,
+          8.0
+        ]
+      ],
+      "ridge_sigmas": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "low_k": 0.7,
+      "high_k": 1.0,
+      "min_length": 30.0,
+      "refine": false,
+      "refine_delta": 2.0
+    },
+    "Tol_F1": 0.9670375,
+    "Tol_F1_std": 0.023166891111023085,
+    "IoU": 0.6712625
+  },
+  {
+    "params": {
+      "peak_k_sigma": 4.0,
+      "notch_d0": 5.0,
+      "gabor_scales": [
+        [
+          1.5,
+          5.0
+        ],
+        [
+          2.5,
+          8.0
+        ]
+      ],
+      "ridge_sigmas": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "low_k": 0.5,
+      "high_k": 1.4,
+      "min_length": 15.0,
+      "refine": false,
+      "refine_delta": 2.0
+    },
+    "Tol_F1": 0.96685,
+    "Tol_F1_std": 0.023478820242933858,
+    "IoU": 0.6095875000000001
+  },
+  {
+    "params": {
+      "peak_k_sigma": 4.0,
+      "notch_d0": 5.0,
+      "gabor_scales": [
+        [
+          1.5,
+          5.0
+        ],
+        [
+          2.5,
+          8.0
+        ]
+      ],
+      "ridge_sigmas": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "low_k": 0.5,
+      "high_k": 1.4,
+      "min_length": 30.0,
+      "refine": false,
+      "refine_delta": 2.0
+    },
+    "Tol_F1": 0.96685,
+    "Tol_F1_std": 0.023478820242933858,
+    "IoU": 0.6095875000000001
+  },
+  {
+    "params": {
+      "peak_k_sigma": 4.0,
+      "notch_d0": 5.0,
+      "gabor_scales": [
+        [
+          1.5,
+          5.0
+        ],
+        [
+          2.5,
+          8.0
+        ]
+      ],
+      "ridge_sigmas": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "low_k": 0.7,
+      "high_k": 1.4,
+      "min_length": 15.0,
+      "refine": true,
+      "refine_delta": 1.0
+    },
+    "Tol_F1": 0.9668375,
+    "Tol_F1_std": 0.01829705833597301,
+    "IoU": 0.6042875
+  },
+  {
+    "params": {
+      "peak_k_sigma": 4.0,
+      "notch_d0": 5.0,
+      "gabor_scales": [
+        [
+          1.5,
+          5.0
+        ],
+        [
+          2.5,
+          8.0
+        ]
+      ],
+      "ridge_sigmas": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "low_k": 0.7,
+      "high_k": 1.4,
+      "min_length": 30.0,
+      "refine": true,
+      "refine_delta": 1.0
+    },
+    "Tol_F1": 0.9668375,
+    "Tol_F1_std": 0.01829705833597301,
+    "IoU": 0.6042875
+  },
+  {
+    "params": {
+      "peak_k_sigma": 4.0,
+      "notch_d0": 3.0,
+      "gabor_scales": [
+        [
+          1.0,
+          4.0
+        ],
+        [
+          1.5,
+          5.0
+        ],
+        [
+          2.5,
+          8.0
+        ]
+      ],
+      "ridge_sigmas": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "low_k": 0.7,
+      "high_k": 1.0,
+      "min_length": 15.0,
+      "refine": true,
+      "refine_delta": 4.0
+    },
+    "Tol_F1": 0.966225,
+    "Tol_F1_std": 0.021979066745428467,
+    "IoU": 0.6165
+  },
+  {
+    "params": {
+      "peak_k_sigma": 4.0,
+      "notch_d0": 4.0,
+      "gabor_scales": [
+        [
+          1.5,
+          5.0
+        ],
+        [
+          2.5,
+          8.0
+        ]
+      ],
+      "ridge_sigmas": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "low_k": 0.7,
+      "high_k": 1.4,
+      "min_length": 15.0,
+      "refine": true,
+      "refine_delta": 4.0
+    },
+    "Tol_F1": 0.9661625,
+    "Tol_F1_std": 0.020101986064814586,
+    "IoU": 0.6218375
+  },
+  {
+    "params": {
+      "peak_k_sigma": 4.0,
+      "notch_d0": 4.0,
+      "gabor_scales": [
+        [
+          1.5,
+          5.0
+        ],
+        [
+          2.5,
+          8.0
+        ]
+      ],
+      "ridge_sigmas": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "low_k": 0.7,
+      "high_k": 1.4,
+      "min_length": 30.0,
+      "refine": true,
+      "refine_delta": 4.0
+    },
+    "Tol_F1": 0.9661625,
+    "Tol_F1_std": 0.020101986064814586,
+    "IoU": 0.6218375
+  },
+  {
+    "params": {
+      "peak_k_sigma": 4.0,
+      "notch_d0": 3.0,
+      "gabor_scales": [
+        [
+          1.5,
+          5.0
+        ],
+        [
+          2.5,
+          8.0
+        ]
+      ],
+      "ridge_sigmas": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "low_k": 0.7,
+      "high_k": 1.0,
+      "min_length": 15.0,
+      "refine": true,
+      "refine_delta": 4.0
+    },
+    "Tol_F1": 0.9660875,
+    "Tol_F1_std": 0.021673684360302013,
+    "IoU": 0.6164875000000001
+  },
+  {
+    "params": {
+      "peak_k_sigma": 4.0,
+      "notch_d0": 5.0,
+      "gabor_scales": [
+        [
+          1.0,
+          4.0
+        ],
+        [
+          1.5,
+          5.0
+        ],
+        [
+          2.5,
+          8.0
+        ]
+      ],
+      "ridge_sigmas": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "low_k": 0.5,
+      "high_k": 1.4,
+      "min_length": 15.0,
+      "refine": false,
+      "refine_delta": 2.0
+    },
+    "Tol_F1": 0.9658375,
+    "Tol_F1_std": 0.022667594573531603,
+    "IoU": 0.609475
+  },
+  {
+    "params": {
+      "peak_k_sigma": 4.0,
+      "notch_d0": 5.0,
+      "gabor_scales": [
+        [
+          1.0,
+          4.0
+        ],
+        [
+          1.5,
+          5.0
+        ],
+        [
+          2.5,
+          8.0
+        ]
+      ],
+      "ridge_sigmas": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "low_k": 0.5,
+      "high_k": 1.4,
+      "min_length": 30.0,
+      "refine": false,
+      "refine_delta": 2.0
+    },
+    "Tol_F1": 0.9658375,
+    "Tol_F1_std": 0.022667594573531603,
+    "IoU": 0.609475
+  }
+]

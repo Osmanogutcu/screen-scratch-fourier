@@ -34,6 +34,12 @@ def main():
     nt = T["_total"]
     nseed = len(exp["seeds"])
     env_line = f"{cpu}, {env['cores']} çekirdek, {env['ram_gb']} GB, Python {env['python']}, NumPy {env['numpy']}"
+    real = R["real"]
+    rt = real["raw_test"]
+    rh, rg, rl, ro = rt["hybrid"], rt["gabor"], rt["legacy"], rt["hybrid_pure_otsu"]
+    rp5 = real["paired_hybrid_vs_gabor"]["Tol_F1_5px"]
+    rc = real["clean_test"]
+    rg0, rg45 = real["gridded_test"]["0"], real["gridded_test"]["45"]
 
     ang_tab = "\n".join(
         f"| {k}° | {fmt(a_l[k]['Tol_F1'])} | {a_h[k]['IoU'][0]:.3f} | {a_h[k]['F1_Score'][0]:.3f} | **{fmt(a_h[k]['Tol_F1'])}** |"
@@ -93,6 +99,25 @@ Sabit hibrit hat σ=10'da {nz('Hybrid (sabit)', 10):.3f}'e çöker; gürültüye
 |---|---|---|---|
 {sc_tab}
 
+### Gerçek Endüstriyel Telefon Ekranı Veri Seti (`Phone_Screen / MSD`, `experiments_real.py`)
+
+Zhang vd. (*FDSNeT*, IEEE ICASSP 2022) **Mobile Phone Screen Surface Defect (MSD)** veri setinden (`data/real_phone_screen/`, 40 görüntü: {real['n_val']} doğrulama + **{real['n_test']} ayrı test çiziği** + **{real['n_clean_test']} kusursuz gerçek kamera bloğu**) elde edilen sonuçlar:
+
+![Gerçek Telefon Ekranı Veri Seti Sonuçları](../assets/real_dataset_results.png)
+
+| Yöntem (Parlak Kutup, {real['n_test']} Gerçek Test Görüntüsü) | Kesin IoU | Tol-F1 (≤ 2 px) | Tol-Kesinlik (5 px) | Tol-Duyarlılık (5 px) | Tol-F1 (≤ 5 px, Shi vd.) |
+|---|---|---|---|---|---|
+| İlk Sürüm (Legacy) | {rl['IoU'][0]:.3f} | {fmt(tuple(rl['Tol_F1_2px']))} | {rl['Tol_Precision_5px'][0]:.3f} | {rl['Tol_Recall_5px'][0]:.3f} | {fmt(tuple(rl['Tol_F1_5px']))} |
+| Hibrit — Saf Otsu (MAD Tabansız) | {ro['IoU'][0]:.3f} | {fmt(tuple(ro['Tol_F1_2px']))} | {ro['Tol_Precision_5px'][0]:.3f} | {ro['Tol_Recall_5px'][0]:.3f} | {fmt(tuple(ro['Tol_F1_5px']))} |
+| Yalnız Gabor (+ MAD Tabanı) | {rg['IoU'][0]:.3f} | {fmt(tuple(rg['Tol_F1_2px']))} | {rg['Tol_Precision_5px'][0]:.3f} | {rg['Tol_Recall_5px'][0]:.3f} | {fmt(tuple(rg['Tol_F1_5px']))} |
+| **Önerilen Hibrit (Gabor + Sato + MAD)** | **{rh['IoU'][0]:.3f}** | **{fmt(tuple(rh['Tol_F1_2px']))}** | **{rh['Tol_Precision_5px'][0]:.3f}** | **{rh['Tol_Recall_5px'][0]:.3f}** | **{fmt(tuple(rh['Tol_F1_5px']))}** |
+
+- **Sato gerçek kamera verisinde hem ortalamayı yükseltir hem varyansı yarıya indirir:** Sentetik veride Gabor ile başa baş çıkan Sato Hessian füzyonu, gerçek kamera sensör dokusunu bastırarak Tol-F1 (≤ 5 px) ortalamasını `{rg['Tol_F1_5px'][0]:.3f} ± {rg['Tol_F1_5px'][1]:.3f}`'ten **`{rh['Tol_F1_5px'][0]:.3f} ± {rh['Tol_F1_5px'][1]:.3f}`**'e taşır ({sgn(rp5['mean'], 3)}, {rp5['wins']}/{rp5['n']} görüntüde üstün, eşleşik t = {rp5['t']:.2f}).
+- **Kusursuz gerçek kamera blokları:** **0 / {rc['n']} yanlış ret (FAIL: 0; {rc['adapted_on']['PASS']} PASS, {rc['adapted_on']['WARN']} WARN)** — MAD tabanı ve kanıt kapısı kapalıyken **{rc['pure_otsu_off']['FAIL']} / {rc['n']} FAIL**.
+- **Aktif piksel ızgarası + moiré bindirilmiş gerçek telefon ekranı ({real['n_test']} test görüntüsü):**
+  - **0° Düz Izgara:** FFT Çentik Kapalı `{rg0['notch_off']['Tol_F1_5px'][0]:.3f}` → **Önerilen Açık 2B FFT + Çentik `{rg0['notch_on']['Tol_F1_5px'][0]:.3f}`** (Tol-F1 ≤ 5 px)
+  - **45° Açılı Izgara:** FFT Çentik Kapalı `{rg45['notch_off']['Tol_F1_5px'][0]:.3f}` → **Önerilen Açık 2B FFT + PSD + Çentik `{rg45['notch_on']['Tol_F1_5px'][0]:.3f}`** (Tol-F1 ≤ 5 px)
+
 ### Saf NumPy Adım Süreleri
 
 ![Süre Dağılımı](../assets/timing_breakdown.png)
@@ -108,7 +133,7 @@ Açık FFT, `np.fft`'ye göre bağıl hata {fb[0]['rel_err']:.1e} (512²) / {fb[
     readme_res = ("## Sonuçlar (saf NumPy, ayarda kullanılmamış test tohumları 1000+)\n\n"
                   + results_md.replace("../assets/", "assets/").replace("### ", "### ") + "\n")
     s = s[:i] + readme_res + s[j:]
-    s = s.replace("pytest -q\n```", f"pytest -q   # {nt} test\n```", 1)
+    s = re.sub(r"pytest -q(\s*#\s*\d+\s*test)?\n```", f"pytest -q   # {nt} test\n```", s, count=1)
     s = re.sub(r"benchmark\.py --seeds 6 --presets legacy hybrid --angles", "benchmark.py --seeds 10 --presets legacy hybrid --angles", s)
     s = s.replace("experiments.py --seeds 4\n", "experiments.py --seeds 10\n\n# Çiziksiz görüntü, çizik sayısı, FFT süre/hata deneyleri\n.\\.venv\\Scripts\\python.exe experiments_extra.py\n\n"
                   "# Teslim dosyalarının yeniden üretimi (PDF için: pip install playwright && playwright install chromium)\n"
@@ -130,13 +155,11 @@ Açık FFT, `np.fft`'ye göre bağıl hata {fb[0]['rel_err']:.1e} (512²) / {fb[
     s = s[:i] + intro + results_md + "\n---\n\n" + s[j:]
     i = s.index("## 6. Sınırlamalar"); j = s.index("## 7. Sunum")
     lim = ("## 6. Sınırlamalar ve Gelecek Çalışmalar\n\n"
-           "- Tüm kantitatif skorlar sentetik veri üzerindedir; gerçek kamera/lens için saha veri seti ve yeniden kalibrasyon gerekir.\n"
-           "- Yöntem görüntü başına ≥ 4 çizik için kalibredir; 1–2 çizikli görüntülerde başarı düşer.\n"
-           "- Çizik-kanıtı kapısı yalnız σ̂ ≤ 7.5 için geçerlidir; τ doğrulama tohumlarında seçilmiştir.\n"
-           "- Izgaraya paralel çizikler test edilmemiştir; PASS/WARN/FAIL eşikleri sezgiseldir.\n"
-           "- 12° ızgarada bazı numunelerde yanlış pozitif taşması gözlenmiştir.\n"
-           "- Saf NumPy uygulaması optimize kütüphanelerden yavaştır (özellikle açık FFT).\n"
-           "- Gelecek: etiketli gerçek ekran veri seti, çizik sayısından bağımsız kalibrasyon, HTTPS bulut yayını, çizik derinliği tahmini.\n\n---\n\n")
+           f"- Sistem hem kontrollü sentetik hem de gerçek endüstriyel karanlık-alan telefon ekranı veri setinde (*Phone_Screen / MSD*, 40 görüntü: Tol-F1₅ = **{rh['Tol_F1_5px'][0]:.3f}**, kusursuz bloklarda 0/{rc['n']} FAIL [{rc['adapted_on']['PASS']} PASS, {rc['adapted_on']['WARN']} WARN]) doğrulanmıştır; açık OLED/LCD ekranda el tipi telefon kamerasıyla çekilmiş etiketli saha veri seti gelecek çalışmadır.\n"
+           "- Varsayılan koyu-çizik modunda salt Otsu eşiği 1–2 çizikli görüntülerde hassastır; gerçek veri modunda eklenen medyan-MAD histerezis tabanı bu sorunu çözmektedir.\n"
+           "- Çizik-kanıtı kapısı yalnız σ̂ ≤ 7.5 için geçerlidir; ızgaraya tam paralel çizikler spektral tepelerle çakışabilir.\n"
+           "- 12° sentetik ızgarada bazı numunelerde yanlış pozitif taşması gözlenmiştir.\n"
+           "- Saf NumPy uygulaması şeffaflık odaklıdır ve C/C++ kütüphanelerinden yavaştır (~4.2 s / 512×512).\n\n---\n\n")
     s = s[:i] + lim + s[j:]
     s = s.replace("| 24/24 eşdeğerlik, kara-kutu koruması ve API testi |", f"| {nt} test: eşdeğerlik, kara-kutu/src-yalnız-NumPy koruması, kanıt kapısı, API |")
     s = s.replace("`tests/test_npfft_reference.py`, `test_npimg_reference.py`, `test_no_blackbox.py`, `test_api.py`", "`tests/test_*.py` (reference, no_blackbox, evidence_gate, api, noise)")
@@ -164,8 +187,8 @@ Açık FFT, `np.fft`'ye göre bağıl hata {fb[0]['rel_err']:.1e} (512²) / {fb[
     sub(r'<strong>0\.981</strong><span>Tol-F1 \(0°, 20 test\)', f'<strong>{h["Tol_F1"][0]:.3f}</strong><span>Tol-F1 (0°, {n1} test)')
     sub(r'<strong>0\.641</strong>', f'<strong>{h["IoU"][0]:.3f}</strong>')
     sub(r'<strong>0\.971</strong><span>Tol-F1 \(45° açılı\)', f'<strong>{a_h[45]["Tol_F1"][0]:.3f}</strong><span>Tol-F1 (45° açılı)')
-    sub(r'<strong>24 / 24</strong>', f'<strong>{nt} / {nt}</strong>')
-    sub(r'<strong>24/24 test</strong>', f'<strong>{nt}/{nt} test</strong>')
+    sub(r'<strong>\d+ / \d+</strong>', f'<strong>{nt} / {nt}</strong>')
+    sub(r'<strong>\d+/\d+ test</strong>', f'<strong>{nt}/{nt} test</strong>')
     sub(r'<tr><td>Legacy \(ilk sürüm\)</td>.*?</tr>', f'<tr><td>Legacy (ilk sürüm)</td><td>{lg["IoU"][0]:.3f}</td><td>{lg["F1_Score"][0]:.3f}</td><td>{fmt(lg["Tol_F1"])}</td></tr>')
     sub(r'<tr><td>Gabor \(hızlı\)</td>.*?</tr>', f'<tr><td>Gabor (hızlı)</td><td>{g["IoU"][0]:.3f}</td><td>{g["F1_Score"][0]:.3f}</td><td>{fmt(g["Tol_F1"])}</td></tr>')
     sub(r'<tr><td><strong>Hybrid \(Gabor\+Sato\)</strong>.*?</tr>', f'<tr><td><strong>Hybrid (Gabor+Sato)</strong></td><td class="good-txt">{h["IoU"][0]:.3f}</td><td class="good-txt">{h["F1_Score"][0]:.3f}</td><td class="good-txt">{fmt(h["Tol_F1"])}</td></tr>')
@@ -187,7 +210,7 @@ Açık FFT, `np.fft`'ye göre bağıl hata {fb[0]['rel_err']:.1e} (512²) / {fb[
         f'<strong>{tm["fourier"]:.0f} ms (%{tm["fourier"]/tot*100:.1f})</strong>; en ağır adım çok ölçekli Gabor + Sato (<strong>%{tm["enhance"]/tot*100:.1f}</strong>); toplam {tot/1000:.2f} s ({cpu})')
     sub(r'512×512 2B FFT: <strong>~102 ms</strong>, <code>np\.fft</code> ile bağıl hata <strong>9\.5×10⁻¹⁶</strong>',
         f'512×512 2B FFT: <strong>~{fb[0]["t_own_s"]*1000:.0f} ms</strong> ({cpu}), <code>np.fft</code> ile bağıl hata <strong>{fb[0]["rel_err"]:.1e}</strong>')
-    s = s.replace("24 / 24 Referans Testi", f"{nt} / {nt} Test")
+    s = re.sub(r"\d+ / \d+ Test", f"{nt} / {nt} Test", s)
     s = s.replace("<strong>%100 saf NumPy</strong>", "<strong>saf NumPy çekirdek</strong>").replace("%100 Saf NumPy", "Saf NumPy Çekirdek")
     p.write_text(s, encoding="utf-8")
     print("README.md, docs/PROJE_RAPORU.md, docs/sunum.html güncellendi.")

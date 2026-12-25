@@ -1,0 +1,121 @@
+{
+  "tau": 20.0,
+  "false_alarm": {
+    "n": 16,
+    "gate_on": {
+      "PASS": 16,
+      "WARN": 0,
+      "FAIL": 0
+    },
+    "gate_off": {
+      "PASS": 0,
+      "WARN": 0,
+      "FAIL": 16
+    },
+    "evidence": [
+      9.09,
+      16.76,
+      13.89,
+      13.29,
+      6.31,
+      15.61,
+      12.33,
+      15.26,
+      10.08,
+      12.95,
+      12.61,
+      14.75,
+      8.66,
+      14.13,
+      11.44,
+      12.71
+    ],
+    "evidence_max": 16.76
+  },
+  "scratched_evidence": {
+    "n": 20,
+    "min": 27.25,
+    "median": 42.64
+  },
+  "validation_margin": [
+    {
+      "noise_sigma": 3.0,
+      "n_seeds": 8,
+      "clean_max": 18.16,
+      "scratched_min": 33.3
+    },
+    {
+      "noise_sigma": 6.0,
+      "n_seeds": 8,
+      "clean_max": 17.83,
+      "scratched_min": 23.55
+    }
+  ],
+  "fft": [
+    {
+      "shape": [
+        512,
+        512
+      ],
+      "t_own_s": 0.033323214000006374,
+      "t_np_s": 0.010410774000035872,
+      "rel_err": 9.328837708727537e-16
+    },
+    {
+      "shape": [
+        1080,
+        1920
+      ],
+      "t_own_s": 4.967773423999972,
+      "t_np_s": 0.07849292200000946,
+      "rel_err": 2.199605642595743e-15
+    }
+  ],
+  "scratch_count": [
+    {
+      "n_total": 1,
+      "n_scratches": 1,
+      "n_faint": 0,
+      "n_seeds": 8,
+      "Tol_F1": 0.01465,
+      "Tol_Precision": 0.007412500000000001,
+      "Tol_Recall": 0.625
+    },
+    {
+      "n_total": 2,
+      "n_scratches": 2,
+      "n_faint": 0,
+      "n_seeds": 8,
+      "Tol_F1": 0.514,
+      "Tol_Precision": 0.5041125,
+      "Tol_Recall": 1.0
+    },
+    {
+      "n_total": 4,
+      "n_scratches": 3,
+      "n_faint": 1,
+      "n_seeds": 8,
+      "Tol_F1": 0.985825,
+      "Tol_Precision": 0.9921249999999999,
+      "Tol_Recall": 0.980775
+    },
+    {
+      "n_total": 7,
+      "n_scratches": 5,
+      "n_faint": 2,
+      "n_seeds": 8,
+      "Tol_F1": 0.97435,
+      "Tol_Precision": 0.9908250000000001,
+      "Tol_Recall": 0.958725
+    },
+    {
+      "n_total": 11,
+      "n_scratches": 8,
+      "n_faint": 3,
+      "n_seeds": 8,
+      "Tol_F1": 0.979725,
+      "Tol_Precision": 0.9956375,
+      "Tol_Recall": 0.96465
+    }
+  ]
+}

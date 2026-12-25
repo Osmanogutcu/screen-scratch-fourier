@@ -43,9 +43,11 @@ flowchart LR
 | `src/segmenter.py` | Histerezis eşikleme, vektörize uzunluk/uzama filtresi, yerel medyan inceltme, Zhang–Suen iskelet |
 | `src/evaluator.py` | Piksel IoU/F1, disk-genleşme tabanlı mesafe toleranslı P/R/F1, hasar analizi |
 | `src/synthetic.py` | Sentetik veri üreteci (eğri çizikler, açılı ızgara, moiré, parlama, vinyet, PSF, gürültü) |
+| `src/real_dataset.py` | Gerçek telefon ekranı görüntüleri üzerine optik piksel ızgarası + moiré bindirme (saf NumPy) |
+| `data/real_phone_screen/` | Gerçek endüstriyel telefon ekranı veri seti (*Phone_Screen / MSD*, 40 görüntü + piksel GT maskeleri) |
 | `src/visualize.py` | Paylaşılan TP/FP/FN bindirme ve renk haritası yardımcıları |
-| `src/pipeline.py` | `PipelineConfig`, hesap izi (`trace`) ve hazır ayarlar: `legacy`, `gabor`, `ridge`, `hybrid` |
-| `app/server.py` | FastAPI sunucusu (`/api/health`, `/api/presets`, `/api/analyze`, `/api/demo`) |
+| `src/pipeline.py` | `PipelineConfig`, kutup uyarlaması (`dark`/`bright`/`auto`), hesap izi (`trace`) ve hazır ayarlar |
+| `app/server.py` | FastAPI sunucusu (`/api/health`, `/api/presets`, `/api/analyze`, `/api/demo`, `/api/real_samples`, `/api/real_demo`) |
 | `app/static/` | Duyarlı web arayüzü ve mobil kamera destekli PWA (`manifest.webmanifest`, `sw.js`) |
 
 ## Kurulum
@@ -59,7 +61,7 @@ python -m venv .venv
 
 # Geliştirme ve referans eşdeğerlik testleri için
 .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
-.\.venv\Scripts\python.exe -m pytest -q   # 31 test
+.\.venv\Scripts\python.exe -m pytest -q   # 35 test
 ```
 
 ## Kullanım
@@ -87,6 +89,9 @@ python -m venv .venv
 
 # Çiziksiz görüntü, çizik sayısı, FFT süre/hata deneyleri
 .\.venv\Scripts\python.exe experiments_extra.py
+
+# Gerçek telefon ekranı veri seti (Phone_Screen / MSD) deneyleri (ham + temiz + 0°/45° ızgaralı)
+.\.venv\Scripts\python.exe experiments_real.py
 
 # Teslim dosyalarının yeniden üretimi (PDF için: pip install playwright && playwright install chromium)
 .\.venv\Scripts\python.exe -m scripts.build_report_pdf
@@ -195,6 +200,25 @@ Sabit hibrit hat σ=10'da 0.347'e çöker; gürültüye uyarlamalı sürüm (σ�
 | 7 (5+2) | 0.991 | 0.959 | 0.974 |
 | 11 (8+3) | 0.996 | 0.965 | 0.980 |
 
+### Gerçek Endüstriyel Telefon Ekranı Veri Seti (`Phone_Screen / MSD`, `experiments_real.py`)
+
+Zhang vd. (*FDSNeT*, IEEE ICASSP 2022) **Mobile Phone Screen Surface Defect (MSD)** veri setinden (`data/real_phone_screen/`, 40 görüntü: 10 doğrulama + **20 ayrı test çiziği** + **10 kusursuz gerçek kamera bloğu**) elde edilen sonuçlar:
+
+![Gerçek Telefon Ekranı Veri Seti Sonuçları](assets/real_dataset_results.png)
+
+| Yöntem (Parlak Kutup, 20 Gerçek Test Görüntüsü) | Kesin IoU | Tol-F1 (≤ 2 px) | Tol-Kesinlik (5 px) | Tol-Duyarlılık (5 px) | Tol-F1 (≤ 5 px, Shi vd.) |
+|---|---|---|---|---|---|
+| İlk Sürüm (Legacy) | 0.170 | 0.423 ± 0.318 | 0.624 | 0.634 | 0.535 ± 0.394 |
+| Hibrit — Saf Otsu (MAD Tabansız) | 0.090 | 0.210 ± 0.318 | 0.257 | 0.951 | 0.248 ± 0.366 |
+| Yalnız Gabor (+ MAD Tabanı) | 0.311 | 0.705 ± 0.205 | 0.815 | 0.861 | 0.824 ± 0.240 |
+| **Önerilen Hibrit (Gabor + Sato + MAD)** | **0.322** | **0.748 ± 0.117** | **0.891** | **0.894** | **0.885 ± 0.139** |
+
+- **Sato gerçek kamera verisinde hem ortalamayı yükseltir hem varyansı yarıya indirir:** Sentetik veride Gabor ile başa baş çıkan Sato Hessian füzyonu, gerçek kamera sensör dokusunu bastırarak Tol-F1 (≤ 5 px) ortalamasını `0.824 ± 0.240`'ten **`0.885 ± 0.139`**'e taşır (+0.061, 12/20 görüntüde üstün, eşleşik t = 1.88).
+- **Kusursuz gerçek kamera blokları:** **0 / 10 yanlış ret (FAIL: 0; 8 PASS, 2 WARN)** — MAD tabanı ve kanıt kapısı kapalıyken **10 / 10 FAIL**.
+- **Aktif piksel ızgarası + moiré bindirilmiş gerçek telefon ekranı (20 test görüntüsü):**
+  - **0° Düz Izgara:** FFT Çentik Kapalı `0.430` → **Önerilen Açık 2B FFT + Çentik `0.827`** (Tol-F1 ≤ 5 px)
+  - **45° Açılı Izgara:** FFT Çentik Kapalı `0.470` → **Önerilen Açık 2B FFT + PSD + Çentik `0.764`** (Tol-F1 ≤ 5 px)
+
 ### Saf NumPy Adım Süreleri
 
 ![Süre Dağılımı](assets/timing_breakdown.png)
@@ -204,7 +228,6 @@ Açık FFT, `np.fft`'ye göre bağıl hata 9.3e-16 (512²) / 2.2e-15 (1080×1920
 
 ## Notlar
 
-- Parametreler yalnızca doğrulama tohumlarında (`0..15`) ayarlanır, test tohumlarında (`1000+`) raporlanır.
-- Sonuçlar sentetik veriye aittir; gerçek ekran fotoğraflarında yeniden ayar gerekebilir.
-- Yöntem görüntü başına ≥ 4 çizik için kalibredir; 1–2 çizikli görüntülerde başarı düşer.
-- Kanıt kapısı yalnız σ̂ ≤ 7.5 için etkindir; ızgaraya paralel çizikler test edilmemiştir.
+- Sentetik parametreler yalnızca doğrulama tohumlarında (`0..15`), gerçek veri kalibrasyonu ise yalnızca `split="val"` (10 görüntü) üzerinde yapılmış; tüm skorlar hiç dokunulmamış `1000+` tohumları ve `split="test"` / `split="clean_test"` (30 gerçek kamera görüntüsü) üzerinde raporlanmıştır.
+- Varsayılan koyu-çizik modunda salt Otsu eşiği ≥ 4 çizik için kalibredir; gerçek veri (`polarity="bright"` / `"auto"`) modundaki medyan-MAD histerezis tabanı 1–2 çizikli gerçek fabrika görüntülerinde de kararlı çalışır.
+- Kanıt kapısı yalnız σ̂ ≤ 7.5 için etkindir; ızgaraya paralel çizikler spektral tepelerle çakışabilir.

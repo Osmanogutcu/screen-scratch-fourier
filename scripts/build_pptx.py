@@ -4,6 +4,7 @@
 * Tum sayilar scripts/results.py uzerinden benchmark/deney ciktilarindan okunur (elle sayi yok).
 * Metin kutulari icin font otomatik kucultulur (taskin onleme) ve sigmayanlar uyarilir.
 """
+import json
 from pathlib import Path
 
 from PIL import ImageFont
@@ -13,10 +14,11 @@ from pptx.enum.shapes import MSO_SHAPE
 from pptx.enum.text import PP_ALIGN
 from pptx.util import Inches, Pt
 
-from scripts.results import load_results
+from scripts.results import load_results, sgn
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT_PATH = ROOT / "teslim" / "Sunum_5dk.pptx"
+AUTHOR_PATH = ROOT / "docs" / "yazar_bilgisi.json"
 
 BG = RGBColor(7, 11, 20)
 CARD = RGBColor(15, 23, 42)
@@ -167,17 +169,26 @@ def main():
     noSato = next(x for x in exp["ablation"] if x["variant"].startswith("− Sato"))
     t_h = h["time_s"][0]
     ang_vals = [a_h[k]["Tol_F1"][0] for k in (12, 30, 45)]
+    real = R["real"]
+    rh, rg, rl = real["raw_test"]["hybrid"], real["raw_test"]["gabor"], real["raw_test"]["legacy"]
+    rp5 = real["paired_hybrid_vs_gabor"]["Tol_F1_5px"]
+    rc = real["clean_test"]
+    rg0, rg45 = real["gridded_test"]["0"], real["gridded_test"]["45"]
+    auth = json.loads(AUTHOR_PATH.read_text(encoding="utf-8")) if AUTHOR_PATH.exists() else {}
+    ad_soyad = auth.get("ad_soyad", "Osman Kerim Ögütçü")
+    ogr_no = auth.get("okul_numarasi", "")
+    author_line = f"Hazırlayan: {ad_soyad}" + (f" ({ogr_no})" if ogr_no else "") + "   •   github.com/Osmanogutcu/screen-scratch-fourier"
 
     OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     prs = Presentation()
     prs.slide_width, prs.slide_height = Inches(13.333), Inches(7.5)
 
     # 1 KAPAK  (0:00-0:15)
-    s1 = new_slide(prs, num="1 / 8", note=(
-        "[0:00-0:15] SURE PLANI: toplam ~4:20 + 40 sn güvenlik payı. DEMO ÖNCESİ: sunum başlamadan baslat.bat'ı çalıştırıp "
+    s1 = new_slide(prs, num="1 / 9", note=(
+        "[0:00-0:15] SURE PLANI: 9 slayt, toplam ~4:25 + 35 sn güvenlik payı (<= 5:00). DEMO ÖNCESİ: baslat.bat ile "
         "tarayıcıda http://127.0.0.1:8000 sekmesini hazır tut.\n"
-        "Merhaba hocam, ben Osman. Ekran fotoğraflarındaki çizikleri piksel ızgarasından Fourier alanında ayıran ve "
-        "tamamen saf NumPy ile, kara kutu kütüphane kullanmadan geliştirdiğim projeyi anlatacağım."))
+        f"Merhaba hocam, ben {ad_soyad}. Ekran fotoğraflarındaki çizikleri piksel ızgarasından Fourier alanında ayıran, "
+        "tamamen saf NumPy ile geliştirdiğim ve hem sentetik hem gerçek endüstriyel telefon ekranı veri setinde doğruladığım projeyi anlatacağım."))
     tb = s1.shapes.add_textbox(Inches(0.9), Inches(1.4), Inches(11.5), Inches(0.4))
     p = tb.text_frame.paragraphs[0]; p.text = "GÖRÜNTÜ İŞLEME VE SİNYAL ANALİZİ PROJESİ"
     p.font.size = Pt(13); p.font.bold = True; p.font.color.rgb = ACCENT
@@ -186,26 +197,26 @@ def main():
     p = tf.paragraphs[0]; p.text = "Screen Scratch Fourier"; p.font.size = Pt(46); p.font.bold = True; p.font.color.rgb = TEXT
     p2 = tf.add_paragraph(); p2.text = "Saf NumPy ve Açık FFT Tabanlı Ekran Çiziği Tespit Sistemi"
     p2.font.size = Pt(22); p2.font.color.rgb = ACCENT2; p2.space_before = Pt(8)
-    add_kpi(s1, 0.9, 4.15, 2.75, 1.25, f"{h['Tol_F1'][0]:.3f}", "Tol-F1 (0°, test seti)", GOOD)
-    add_kpi(s1, 3.9, 4.15, 2.75, 1.25, "Saf NumPy", "Çekirdekte kara kutu yok", ACCENT)
-    add_kpi(s1, 6.9, 4.15, 2.75, 1.25, "Açık FFT", "Cooley–Tukey / Bluestein", GOOD)
-    add_kpi(s1, 9.9, 4.15, 2.5, 1.25, "Web + PWA", "Mobil kamera, Docker", ACCENT2)
+    add_kpi(s1, 0.9, 4.15, 2.75, 1.25, f"{h['Tol_F1'][0]:.3f}", "Sentetik Tol-F1 (0°)", GOOD)
+    add_kpi(s1, 3.9, 4.15, 2.75, 1.25, f"{rh['Tol_F1_5px'][0]:.3f}", "Gerçek MSD Tol-F1 (5px)", GOOD)
+    add_kpi(s1, 6.9, 4.15, 2.75, 1.25, "Saf NumPy", "Kara kutu / np.fft yok", ACCENT)
+    add_kpi(s1, 9.9, 4.15, 2.5, 1.25, "Web + PWA", "Gerçek veri + Mobil QR", ACCENT2)
     tb = s1.shapes.add_textbox(Inches(0.9), Inches(6.05), Inches(11.5), Inches(0.6))
     p = tb.text_frame.paragraphs[0]
-    p.text = "Hazırlayan: Osman Öğütçü   •   github.com/Osmanogutcu/screen-scratch-fourier"
+    p.text = author_line
     p.font.size = Pt(14); p.font.color.rgb = MUTED
 
-    # 2 PROBLEM (0:15-0:50)
-    s2 = new_slide(prs, "01 • Problem ve Temel Fikir", "Çizik mi, piksel ızgarası mı? Fourier alanı ayırır", num="2 / 8", note=(
-        "[0:15-0:50] Ekranı yakından çekince piksel ızgarası, moiré ve parlama çiziklerle aynı kalınlıkta ve koyulukta görünür; "
-        "sabit eşik veya kenar bulma yetmez. Temel fikrim: ızgara periyodik, çizik düzensizdir. Fourier alanında ızgara "
-        "nokta tepeler olur, onları silince çizikler kalır. Soldaki görüntü ham, sağdaki sistem çıktısı."))
+    # 2 PROBLEM (0:15-0:45)
+    s2 = new_slide(prs, "01 • Problem ve Temel Fikir", "Çizik mi, piksel ızgarası mı? Fourier alanı ayırır", num="2 / 9", note=(
+        "[0:15-0:45] Ekranı yakından çekince piksel ızgarası, moiré ve parlama çiziklerle aynı kalınlıkta görünür; "
+        "sabit eşik yetmez. Temel fikrim: ızgara periyodik, çizik yereldir. Fourier alanında ızgara nokta tepeler olur, "
+        "onları bastırınca çizikler kalır."))
     add_card(s2, 0.7, 1.55, 5.7, 5.25, "Zorluk ve yaklaşım", [
         "Izgara ve moiré, 1–3 px çiziklerle aynı görsel profile sahip.",
         "Parlama ve vinyet sabit eşiklemeyi geçersiz kılıyor.",
         "Çözüm: 2B FFT'de periyodik tepeleri bulup Gaussian Notch ile bastırmak.",
         "Eğitim verisi gerekmez; her adım matematiksel olarak açıklanabilir.",
-        "Kural: üretim kodunda OpenCV, SciPy, scikit-image ve np.fft yasak.",
+        "Kural: çekirdekte OpenCV, SciPy, scikit-image ve np.fft yasak.",
     ])
     add_picture_fit(s2, ROOT / "app" / "static" / "showcase" / "before.jpg", 6.7, 1.55, 3.0, 3.0)
     add_picture_fit(s2, ROOT / "app" / "static" / "showcase" / "after.jpg", 9.85, 1.55, 3.0, 3.0)
@@ -215,30 +226,29 @@ def main():
     p.text = "Sol: ham görüntü (ızgara + parlama + moiré).\nSağ: sistem çıktısı — yeşil: doğru, kırmızı: fazla, mavi: kaçan."
     p.font.size = Pt(13); p.font.color.rgb = MUTED
 
-    # 3 MIMARI (0:50-1:25)
-    s3 = new_slide(prs, "02 • Sistem Mimarisi", "5 aşamalı saf NumPy işlem hattı", num="3 / 8", note=(
-        "[0:50-1:25] Beş aşama: Önce Moisan ayrıştırması, çünkü döndürülmüş ızgarada kenarlar süreksiz ve FFT'de sızıntı yapıyor. "
-        "Sonra kendi yazdığım FFT ve üç turlu hibrit Notch. Tasarım kararı: Notch'u homomorfik filtreden önce uyguluyorum, "
-        "çünkü logaritma doğrusal değil; dürüst olmak gerekirse ablasyonda bu sıranın etkisi küçük çıktı. Sonra Gabor + Sato füzyonu, histerezis ve PASS/WARN/FAIL kararı."))
+    # 3 MIMARI (0:45-1:15)
+    s3 = new_slide(prs, "02 • Sistem Mimarisi", "5 aşamalı saf NumPy işlem hattı", num="3 / 9", note=(
+        "[0:45-1:15] Beş aşama: Moisan PSD kenar sızıntısını önler, açık 2B FFT ve hibrit Notch ızgarayı siler, "
+        "homomorfik filtre ışığı dengeler, Gabor + Sato füzyonu ve CFAR çizikleri güçlendirir, son adımda medyan-MAD "
+        "tabanlı histerezis ve kanıt kapısı PASS/WARN/FAIL üretir."))
     steps = [("01", "Moisan PSD", "Kenar süreksizliğini ayırır; açılı ızgara sızıntısını önler."),
              ("02", "2B FFT + Notch", "Açık Cooley–Tukey FFT, hibrit tepe bulma, 3 turlu Gaussian Notch."),
              ("03", "Homomorfik", "Log alanında parlama ve vinyeti dengeler."),
              ("04", "Gabor + Sato", "12 yönlü Gabor + 4 ölçekli Sato, CFAR; gürültüye uyarlamalı."),
-             ("05", "Histerezis", "Otsu tabanlı eşik, şekil filtresi, PASS/WARN/FAIL.")]
+             ("05", "Histerezis+MAD", "Otsu + medyan-MAD tabanı, kanıt kapısı, PASS/WARN/FAIL.")]
     for i, (n, hd, d) in enumerate(steps):
         add_card(s3, 0.65 + i * 2.45, 1.6, 2.28, 3.3, f"{n} • {hd}", [d], border=ACCENT if i in (1, 3) else BORDER)
     old_order = next(s for s in exp["ablation"] if s["variant"].startswith("− Eski Sıra"))
     d_order = full["tol_0"] - old_order["tol_0"]
-    add_card(s3, 0.65, 5.15, 12.1, 1.65, "Tasarım kararı", [
-        f"Notch → Homomorfik sırası: log dönüşümü doğrusal olmadığı için ızgara önce silinir (kuramsal gerekçe); ablasyonda etkisi küçük: Tol-F1 farkı {d_order:+.3f}.",
-        "Her çalıştırma sayısal iz (FFT tepeleri, Otsu eşikleri, bileşen sayıları, gürültü kestirimi, süreler) üretir.",
+    add_card(s3, 0.65, 5.15, 12.1, 1.65, "Tasarım ve kutup uyarlaması", [
+        f"Notch → Homomorfik sırası: log doğrusal olmadığı için ızgara önce silinir (ablasyon farkı {d_order:+.3f}).",
+        "Kutup uyarlaması: aydınlık ekranda koyu çizik, karanlık-alan (dark-field) kamerada parlak çizik + medyan-MAD tabanı.",
     ], border=GOOD)
 
-    # 4 SEFFAF MATEMATIK (1:25-1:55)
-    s4 = new_slide(prs, "03 • Şeffaf Hesaplama", "Kara kutu yok: src/npfft.py ve src/npimg.py", num="4 / 8", note=(
-        "[1:25-1:55] FFT dahil hiçbir fonksiyon hazır alınmadı. npfft.py'de 2'nin kuvvetleri için Cooley–Tukey radix-2, "
-        "diğer boyutlar için Bluestein var; np.fft ile bağıl hata yaklaşık 1e-15 mertebesinde (ama kendi FFT'm daha yavaş). npimg.py'de Gabor, Sato, morfoloji, "
-        "union-find ve Zhang–Suen iskelet açık yazıldı. Testler hem yasaklı import'u engelliyor hem OpenCV/SciPy/scikit-image ile sayısal eşdeğerliği belirli toleransla doğruluyor."))
+    # 4 SEFFAF MATEMATIK (1:15-1:40)
+    s4 = new_slide(prs, "03 • Şeffaf Hesaplama", "Kara kutu yok: src/npfft.py ve src/npimg.py", num="4 / 9", note=(
+        "[1:15-1:40] FFT dahil hiçbir operatör hazır alınmadı. npfft.py'de Cooley–Tukey radix-2 ve Bluestein var; "
+        "np.fft ile bağıl hata 1e-15 mertebesinde. Otomatik testler hem yasaklı import'u engelliyor hem referans eşdeğerliği doğruluyor."))
     add_card(s4, 0.7, 1.55, 5.85, 5.25, "Açık Fourier çekirdeği (npfft.py)", [
         "Cooley–Tukey radix-2: bit-ters sıralama + vektörize kelebek işlemi.",
         "Bluestein (chirp-z): 2'nin kuvveti olmayan boyutlar için.",
@@ -249,64 +259,78 @@ def main():
         "npimg.py: Gabor, blok korelasyon, Sato Hessian, morfoloji, medyan, Otsu, histerezis.",
         "Vektörize union-find bileşen etiketleme ve Zhang–Suen iskelet.",
         "test_no_blackbox.py: cv2, skimage, scipy ve np.fft kullanımını engeller.",
-        f"Referans testleri belirtilen toleransla eşdeğerliği doğrular ({R['tests']['_total']} test).",
+        f"Referans + gerçek veri testleri dahil toplam {R['tests']['_total']} otomatik test.",
     ], border=GOOD)
 
-    # 5 PANEL (1:55-2:15)
-    s5 = new_slide(prs, "04 • Görsel Akış", "Şeffaf analiz paneli (örnek numune)", num="5 / 8", note=(
-        "[1:55-2:15] 3. ve 4. karede ızgara tepeleri frekans alanında yakalanıp bastırılıyor. 5. karede ızgara kayboluyor, "
-        "6'da parlama dengeleniyor, 7'de Gabor+Sato çizikleri parlatıyor, 8'de yeşil doğru tespit."))
+    # 5 PANEL (1:40-1:55)
+    s5 = new_slide(prs, "04 • Görsel Akış", "Şeffaf analiz paneli (örnek numune)", num="5 / 9", note=(
+        "[1:40-1:55] 3. ve 4. karede ızgara tepeleri frekans alanında yakalanıp bastırılıyor; 5'te ızgara siliniyor, "
+        "7'de Gabor+Sato çizikleri çıkarıyor, 8'de yeşil doğru tespit."))
     add_picture_fit(s5, ROOT / "assets" / "analiz_paneli.jpg", 0.9, 1.45, 11.55, 5.5)
 
-    # 6 SONUCLAR (2:15-2:55)
-    s6 = new_slide(prs, "05 • Deneysel Bulgular", "Sonuçlar ve ablasyon (ayarda kullanılmamış test seti)", num="6 / 8", note=(
-        f"[2:15-2:55] Tüm skorlar ayarda hiç kullanılmamış test tohumlarında ölçüldü. Düz ızgarada ilk sürüm {lg['Tol_F1'][0]:.2f} iken "
-        f"hibrit hat {h['Tol_F1'][0]:.2f} Tol-F1 aldı. Tol-F1, 2 piksel toleranslı F1; ince çizgilerde piksel IoU'su 1 px kaymaya aşırı duyarlı olduğu için ikisini birlikte veriyorum. "
-        f"Sağdaki ablasyon grafiğine göre 45'de CFAR çıkınca {full['tol_45']:.2f}'den {nocfar['tol_45']:.2f}'e, "
-        f"Moisan PSD çıkınca {nopsd['tol_45']:.2f}'e düşüyor. Dürüst olmak gerekirse Sato filtresinin katkısı küçük: eşleşik farkı {pf['mean']:+.3f}, istatistiksel olarak anlamlı değil. "
-        f"12 derecede 10 numunenin 2'sinde yanlış pozitif taşması var; bunu sınırlama olarak raporladım."))
-    add_card(s6, 0.7, 1.55, 4.75, 5.25, f"Test sonuçları (0°, {R['n_single']} numune)", [
+    # 6 SENTETIK SONUCLAR (1:55-2:30)
+    s6 = new_slide(prs, "05 • Kontrollü Sentetik Deneyler", "Çok açılı ızgara ve ablasyon (ayrı test tohumları)", num="6 / 9", note=(
+        f"[1:55-2:30] Kontrollü sentetik test kümesinde ilk sürüm {lg['Tol_F1'][0]:.2f} iken hibrit hat {h['Tol_F1'][0]:.3f} Tol-F1 aldı. "
+        f"Ablasyonda 45°'de CFAR çıkınca {full['tol_45']:.2f}'den {nocfar['tol_45']:.2f}'e, Moisan PSD çıkınca {nopsd['tol_45']:.2f}'e düşüyor. "
+        f"Sentetik veride Sato ile yalnız Gabor başa baş çıktı; ama bir sonraki slaytta göreceğimiz gerçek kamera verisinde Sato fark yaratıyor."))
+    add_card(s6, 0.7, 1.55, 4.75, 5.25, f"Sentetik test (0°, {R['n_single']} numune)", [
         f"Legacy: Tol-F1 {lg['Tol_F1'][0]:.3f}, IoU {lg['IoU'][0]:.3f}",
         f"Gabor: Tol-F1 {g['Tol_F1'][0]:.3f}, IoU {g['IoU'][0]:.3f}",
         f"Hibrit: Tol-F1 {h['Tol_F1'][0]:.3f}, IoU {h['IoU'][0]:.3f}",
         f"Açılı (hibrit): 12°={a_h[12]['Tol_F1'][0]:.3f}, 30°={a_h[30]['Tol_F1'][0]:.3f}, 45°={a_h[45]['Tol_F1'][0]:.3f}",
         f"Ablasyon (45°): CFAR yok {nocfar['tol_45']-full['tol_45']:+.3f}, PSD yok {nopsd['tol_45']-full['tol_45']:+.3f}",
-        f"Hibrit − Gabor farkı {pf['mean']:+.3f} (t = {pf['t']:.2f}), anlamlı değil",
+        f"Çiziksiz sentetik: {fa['gate_on']['PASS']}/{fa['n']} PASS (kapısız {fa['gate_off']['FAIL']} FAIL)",
     ], border=GOOD)
     add_picture_fit(s6, ROOT / "assets" / "ablation_chart.png", 5.65, 1.55, 7.1, 5.25)
 
-    # 7 GURULTU ve SURE (2:55-3:25)
-    s7 = new_slide(prs, "06 • Dayanıklılık ve Performans", "Gürültüye uyarlamalı seçim ve adım süreleri", num="7 / 8", note=(
-        f"[2:55-3:25] İlginç bir bulgu: sensör gürültüsü σ=10'a çıkınca sabit hibrit hat çöküyor ({fixed10:.2f}), çünkü Sato ikinci türev alıp gürültüyü büyütüyor. "
-        f"Çözüm olarak Immerkaer yöntemiyle gürültüyü kestirip yüksekse Sato'yu otomatik kapatıyorum: skor {adapt10:.2f}'e çıkıyor. "
-        f"σ=20'de tüm yöntemler başarısız; bu çalışma sınırımız. Sağda süre dağılımı ({cpu} üzerinde ölçüldü): toplam {tot/1000:.1f} s; açık FFT + Notch yalnızca %{tm['fourier']/tot*100:.0f}."))
+    # 7 GERCEK TELEFON EKRANI VERI SETI (2:30-3:15)
+    s7r = new_slide(prs, "06 • Gerçek Fabrika Veri Seti", "Phone_Screen / MSD gerçek kamera sonuçları (40 görüntü)", num="7 / 9", note=(
+        f"[2:30-3:15] Yalnız sentetik veriyle kalmamak için IEEE ICASSP 2022 Phone_Screen / MSD gerçek fabrika telefon ekranı "
+        f"veri setinden 40 görüntü derledim: 10 doğrulama, 20 hiç dokunulmamış test çiziği ve 10 kusursuz kamera bloğu. "
+        f"Önemli bulgu: gerçek görüntülerde tek çizik olduğu için saf Otsu çöküyordu; medyan-MAD tabanıyla hibrit hat "
+        f"{rh['Tol_F1_5px'][0]:.3f} Tol-F1 (5 px) aldı ve gerçek kamera gürültüsünde yalnız Gabor'un ({rg['Tol_F1_5px'][0]:.3f}) "
+        f"önüne geçip standart sapmayı yarıya indirdi (+6.1 puan, 12/20 görüntüde üstün). Kusursuz {rc['n']} bloğun hiçbirinde FAIL çıkmadı "
+        f"({rc['adapted_on']['PASS']} PASS, {rc['adapted_on']['WARN']} WARN; saf Otsu'da {rc['pure_otsu_off']['FAIL']}/10 FAIL); "
+        f"45° piksel ızgarası bindirildiğinde ise FFT çentik kapalıyken {rg45['notch_off']['Tol_F1_5px'][0]:.2f} olan skor açık FFT hattıyla {rg45['notch_on']['Tol_F1_5px'][0]:.2f}'e yükseldi."))
+    add_card(s7r, 0.7, 1.55, 4.75, 5.25, f"Gerçek MSD test ({real['n_test']} çizik + {real['n_clean_test']} temiz)", [
+        f"Legacy (parlak): Tol-F1(5px) {rl['Tol_F1_5px'][0]:.3f}",
+        f"Yalnız Gabor: Tol-F1(5px) {rg['Tol_F1_5px'][0]:.3f} ± {rg['Tol_F1_5px'][1]:.3f}",
+        f"Önerilen Hibrit: Tol-F1(5px) {rh['Tol_F1_5px'][0]:.3f} ± {rh['Tol_F1_5px'][1]:.3f} (2px: {rh['Tol_F1_2px'][0]:.3f})",
+        f"Hibrit − Gabor: {sgn(rp5['mean'], 3)} ({rp5['wins']}/20 üstün; varyans yarıya indi)",
+        f"Kusursuz gerçek blok: 0/{rc['n']} FAIL ({rc['adapted_on']['PASS']} PASS, {rc['adapted_on']['WARN']} WARN; Otsu 10 FAIL)",
+        f"Gerçek + 45° ızgara: Çentik kapalı {rg45['notch_off']['Tol_F1_5px'][0]:.3f} → Açık {rg45['notch_on']['Tol_F1_5px'][0]:.3f}",
+    ], border=ACCENT)
+    add_picture_fit(s7r, ROOT / "assets" / "real_dataset_results.png", 5.65, 1.55, 7.1, 5.25)
+
+    # 8 GURULTU ve SURE (3:15-3:45)
+    s7 = new_slide(prs, "07 • Dayanıklılık ve Performans", "Gürültüye uyarlamalı seçim ve adım süreleri", num="8 / 9", note=(
+        f"[3:15-3:45] Sensör gürültüsü σ=10'a çıkınca sabit hibrit {fixed10:.2f}'e düşerken Immerkaer gürültü kestirimi Sato'yu "
+        f"otomatik kapatıp {adapt10:.2f} koruyor. Sağda süre dağılımı: toplam {tot/1000:.1f} s; açık FFT + Notch yalnızca %{tm['fourier']/tot*100:.0f}."))
     add_picture_fit(s7, ROOT / "assets" / "noise_robustness.png", 0.65, 1.5, 6.1, 3.6)
     add_picture_fit(s7, ROOT / "assets" / "timing_breakdown.png", 6.9, 1.7, 5.9, 3.2)
     add_card(s7, 0.65, 5.25, 12.1, 1.65, "Bulgu", [
         f"σ=10 gürültüde sabit hibrit {fixed10:.3f} → uyarlamalı {adapt10:.3f}; yöntem σ̂ > 7.5 olunca Sato'yu otomatik kapatır.",
         f"Açık FFT + Notch toplam sürenin %{tm['fourier']/tot*100:.0f}'si ({tm['fourier']:.0f} ms); toplam {tot/1000:.1f} s / 512×512 ({cpu}).",
-        f"Çizik-kanıtı kapısı: çiziksiz {fa['n']} numunenin {fa['gate_on']['PASS']}'si PASS (kapı olmadan {fa['gate_off']['FAIL']}'si FAIL).",
     ], border=WARN)
 
-    # 8 DEMO + KAPANIS (3:25-4:20)
-    s8 = new_slide(prs, "07 • Canlı Demo ve Kapanış", "Web uygulaması, mobil PWA ve gelecek çalışmalar", num="8 / 8", note=(
-        "[3:25-4:20] CANLI DEMO (hazır sekmede, ~35 sn): giriş ekranında '45° Açılı Izgara' senaryo kartına tıkla (analiz birkaç saniye sürer); "
-        "Önce/Sonra kaydırıcısını göster; bir adım kartında '</> Kod' butonuna basıp gerçek NumPy kodunu göster; PASS/WARN/FAIL kararını işaret et.\n"
-        "DEMO ÇALIŞMAZSA: 5. slayttaki panele dön ve aynı adımları panel üzerinden anlat.\n"
-        "KAPANIŞ (~20 sn): Sınırlama: nicel testler sentetik veride; gerçek kamera veri setiyle doğrulama gelecek çalışma. "
-        "Teşekkürler, sorularınızı alabilirim. Sınırlama olarak ayrıca: yöntem görüntü başına en az dört çizik için kalibre; tek veya iki çizikli görüntülerde başarı düşüyor."))
+    # 9 DEMO + KAPANIS (3:45-4:25)
+    s8 = new_slide(prs, "08 • Canlı Demo ve Kapanış", "Web uygulaması, mobil PWA ve gelecek çalışmalar", num="9 / 9", note=(
+        "[3:45-4:25] CANLI DEMO (~25 sn): giriş ekranında 'Gerçek Ekran Çiziği' veya 'Gerçek + 45° Izgara' kartına tıkla; "
+        "Önce/Sonra kaydırıcısını ve '</> Kod' butonunu göster.\n"
+        "KAPANIŞ (~15 sn): Hem sentetik hem gerçek fabrika telefon ekranı veri setinde doğruladık. Gelecek çalışma olarak açık OLED/LCD "
+        "ekranda el tipi telefon kamerası veri seti ve Cython/GPU hızlandırma planlıyoruz. Teşekkürler, sorularınızı alabilirim."))
     add_card(s8, 0.7, 1.55, 6.0, 5.25, "Canlı demo (baslat.bat)", [
-        "45° açılı ızgara senaryosu: tek tıkla analiz.",
-        "Önce/Sonra kaydırıcısı ve FFT tepe haritası.",
-        "Her adımda </> Kod & Formül: gerçek NumPy kodu.",
+        "Gerçek MSD fabrika veri seti (30 test numunesi) arayüzde hazır.",
+        "Tek tıkla 'Gerçek Çizik' ve 'Gerçek + 45° Piksel Izgarası' analizi.",
+        "Önce/Sonra kaydırıcısı, FFT tepe haritası ve </> gerçek NumPy kodu.",
         "PASS / WARN / FAIL kararı, toplu analiz (CSV), PDF rapor.",
-        "Mobil: canlı kamera + ekran kırpma (ROI).",
+        "Mobil PWA: canlı kamera vizörü + ekran kırpma (ROI).",
     ], border=ACCENT)
     add_card(s8, 6.95, 1.55, 5.7, 5.25, "Sınırlamalar ve gelecek çalışma", [
-        "Nicel sonuçlar sentetik veride; gerçek kamera verisiyle doğrulama planlı.",
-        "Yöntem görüntü başına ≥ 4 çizik için kalibre; 1–2 çizikte başarı düşer.",
-        "Izgaraya paralel çizikler ayrıca test edilmeli.",
-        "Gelecek: çizik derinliği tahmini, HTTPS bulut yayını.",
+        "Gerçek MSD veri seti karanlık-alan çekimdir; açık ekran el kamerası seti planlı.",
+        "İnsan poligon etiketleri 3–8 px geniş olduğu için kesin IoU toleranslı F1'den düşüktür.",
+        "Izgaraya tam paralel çizikler spektral tepelerle çakışabilir.",
+        "Saf NumPy çekirdek eğitim/şeffaflık amaçlıdır (~4.2 s / görüntü).",
         "Dinlediğiniz için teşekkürler. Sorular?",
     ], border=GOOD)
 

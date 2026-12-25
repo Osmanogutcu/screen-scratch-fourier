@@ -8,7 +8,7 @@
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="icon" type="image/png" href="/icons/icon-192.png" />
   <link rel="apple-touch-icon" href="/icons/icon-192.png" />
-  <link rel="stylesheet" href="/style.css?v=4" />
+  <link rel="stylesheet" href="/style.css?v=5" />
 </head>
 <body>
   <div class="bg-grid" aria-hidden="true"></div>
@@ -58,23 +58,23 @@
         </div>
 
         <div class="hero-kpis">
-          <div class="kpi"><strong>0.981</strong><span>Tol-F1 (0°)</span></div>
+          <div class="kpi"><strong>0.978</strong><span>Sentetik Tol-F1</span></div>
+          <div class="kpi"><strong>MSD</strong><span>Gerçek Veri Seti</span></div>
           <div class="kpi"><strong>0</strong><span>Kara Kutu</span></div>
-          <div class="kpi"><strong>26 / 26</strong><span>Test</span></div>
         </div>
 
         <!-- Tek Tikla Hazir Senaryolar -->
         <div class="scenarios">
-          <div class="scenarios-label">Hemen dene (tek tıkla canlı analiz):</div>
+          <div class="scenarios-label">Hemen dene (tek tıkla gerçek fabrika veya sentetik analiz):</div>
           <div class="scenario-row">
-            <button type="button" class="scenario-btn" data-seed="42" data-angle="0" data-noise="">
-              <strong>⚡ Düz Izgara (0°)</strong><span>Moiré + parlama</span>
+            <button type="button" class="scenario-btn real-Quick" data-real-id="real_11_11842" data-real-grid="">
+              <strong>🏭 Gerçek Ekran Çiziği</strong><span>Phone_Screen / MSD kamera</span>
+            </button>
+            <button type="button" class="scenario-btn real-Quick" data-real-id="real_18_12468" data-real-grid="45">
+              <strong>📐 Gerçek + 45° Izgara</strong><span>Aktif piksel ağı + FFT</span>
             </button>
             <button type="button" class="scenario-btn" data-seed="1001" data-angle="45" data-noise="">
-              <strong>📐 45° Açılı Izgara</strong><span>Dönük piksel ağı</span>
-            </button>
-            <button type="button" class="scenario-btn" data-seed="77" data-angle="12" data-noise="8.5">
-              <strong>🌫️ Ağır Gürültü</strong><span>12° + yüksek gürültü</span>
+              <strong>⚡ Sentetik 45° Moiré</strong><span>Kontrollü Bézier + parlama</span>
             </button>
           </div>
         </div>
@@ -166,19 +166,41 @@
         </button>
       </div>
 
-      <!-- Sag: Canli Sentetik Laboratuvar -->
+      <!-- Sag: Gercek Veri Seti + Canli Sentetik Laboratuvar -->
       <div class="card glass">
         <div class="card-head">
-          <h2>🧪 Canlı Sentetik Laboratuvar</h2>
-          <span class="badge accent">Ground Truth Dahil</span>
+          <h2>🏭 Gerçek Telefon Ekranı Veri Seti (MSD)</h2>
+          <span class="badge accent">İnsan Etiketli GT</span>
         </div>
         <p class="card-desc">
-          Moiré, parlama, açılı piksel ızgarası ve soluk eğri çizikler içeren sentetik bir ekran
-          üretip algoritmanın doğruluğunu (TP/FP/FN) anında ölç.
+          Endüstriyel karanlık-alan kamerasıyla çekilmiş gerçek telefon ekranı mikro-çiziklerini
+          (Phone_Screen / MSD, 512×512) ve aktif piksel ızgarası bindirmeli hallerini Ground Truth ile test et.
         </p>
 
         <div class="field-block">
-          <label class="block-label">Piksel Izgarası Açısı</label>
+          <label class="block-label" for="realSelect">Gerçek Test Numunesi (20 Çizikli + 10 Kusursuz Kamera Bloğu)</label>
+          <select id="realSelect" class="full-select" aria-label="Gerçek veri seti numunesi">
+            <option value="real_11_11842">real_11_11842 — Gerçek ekran çiziği (test)</option>
+          </select>
+        </div>
+
+        <div class="field-block">
+          <label class="block-label">Optik Piksel Izgarası Modu</label>
+          <div id="realGridGroup" class="seg-group cols-3">
+            <button type="button" class="seg-btn active" data-rgrid="">Ham Kamera <em>Karanlık alan</em></button>
+            <button type="button" class="seg-btn" data-rgrid="0">+ 0° Izgara <em>Aktif panel</em></button>
+            <button type="button" class="seg-btn" data-rgrid="45">+ 45° Izgara <em>Dönük ağ</em></button>
+          </div>
+        </div>
+
+        <button id="realDemoBtn" class="btn primary full">
+          <span>Gerçek Ekran Numunesini Analiz Et</span>
+        </button>
+
+        <div class="batch-divider"><span>veya kontrollü sentetik laboratuvar</span></div>
+
+        <div class="field-block">
+          <label class="block-label">Sentetik Piksel Izgarası Açısı &amp; Tohum</label>
           <div id="angleGroup" class="seg-group">
             <button type="button" class="seg-btn active" data-angle="0">0° <em>Düz</em></button>
             <button type="button" class="seg-btn" data-angle="12">12°</button>
@@ -188,18 +210,14 @@
         </div>
 
         <div class="field-block">
-          <label class="block-label" for="seedInput">Numune Tohumu (Seed)</label>
           <div class="seed-row">
             <button type="button" id="seedDec" class="icon-btn" aria-label="Azalt">−</button>
-            <input id="seedInput" type="number" value="42" min="0" max="99999" />
+            <input id="seedInput" type="number" value="42" min="0" max="99999" aria-label="Numune tohumu" />
             <button type="button" id="seedInc" class="icon-btn" aria-label="Artır">+</button>
             <button type="button" id="seedRand" class="btn ghost" title="Rastgele tohum">🎲 Rastgele</button>
+            <button id="demoBtn" class="btn glow" style="flex:1"><span>Sentetik Analiz</span></button>
           </div>
         </div>
-
-        <button id="demoBtn" class="btn glow full">
-          <span>Demo Numune Üret ve Analiz Et</span>
-        </button>
 
         <!-- Toplu Analiz (Batch) -->
         <div class="batch-divider"><span>veya çoklu muayene (batch)</span></div>
@@ -420,6 +438,6 @@
     </div>
   </div>
 
-  <script src="/app.js?v=4"></script>
+  <script src="/app.js?v=5"></script>
 </body>
 </html>

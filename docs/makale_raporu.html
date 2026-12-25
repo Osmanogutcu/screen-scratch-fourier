@@ -16,7 +16,15 @@
   @font-face { font-family: Tinos; font-style: italic; font-weight: 400; src: url('fonts/tinos-greek-400-italic.woff2') format('woff2'); unicode-range: U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF; }
   @font-face { font-family: Tinos; font-style: normal; font-weight: 700; src: url('fonts/tinos-greek-700-normal.woff2') format('woff2'); unicode-range: U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF; }
   @font-face { font-family: Tinos; font-style: italic; font-weight: 700; src: url('fonts/tinos-greek-700-italic.woff2') format('woff2'); unicode-range: U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF; }
-  @page { size: A4; margin: 2.0cm 2.0cm 2.2cm 2.0cm; }
+  @page {
+    size: A4;
+    margin: 2.0cm 2.0cm 2.2cm 2.0cm;
+    @bottom-center {
+      content: counter(page);
+      font-family: Tinos, "Times New Roman", serif;
+      font-size: 9pt;
+    }
+  }
   body { font-family: Tinos, "Times New Roman", "DejaVu Serif", "Cambria Math", serif; font-size: 11pt; line-height: 1.46; color: #111; margin: 0; background: #fff; }
   .title-block { text-align: center; margin-bottom: 12pt; }
   .title-block h1 { font-size: 16.5pt; line-height: 1.25; margin: 0 0 6pt; font-weight: bold; }
@@ -54,7 +62,7 @@
 <div class="title-block">
   <h1>Fourier Alanında Periyodik Izgara Bastırma ve Çok Ölçekli Çizgi Güçlendirme ile Saf NumPy Tabanlı Ekran Çiziği Tespiti</h1>
   <div class="title-en">Pure NumPy Screen Scratch Detection with Periodic Grid Suppression in the Fourier Domain and Multi-Scale Line Enhancement</div>
-  <div class='author'>Osman Öğütçü</div><div class='affil'>Yazılım Mühendisliği Bölümü</div><div class='meta'>Kod ve veri: https://github.com/Osmanogutcu/screen-scratch-fourier</div>
+  <div class='author'>Ad ve Soyad : Osman Kerim Ögütçü &nbsp;&nbsp;&nbsp;&nbsp; Okul Numarası : 230541048</div><div class='affil'>Yazılım Mühendisliği Bölümü</div><div class='meta'>Kod ve veri: https://github.com/Osmanogutcu/screen-scratch-fourier</div>
 </div>
 
 <h2>Öz</h2>
@@ -72,41 +80,49 @@
   uygulanmıştır.
 </p>
 <p>
-  Ayar aşamasında kullanılmamış ayrı test tohumları üzerinde yapılan deneylerde, önerilen hibrit hat düz (0°)
-  ızgarada <strong>0.978 ± 0.016</strong> Tol-F1 (2 piksel mesafe toleranslı F1) ve
-  <strong>0.663</strong> kesin (toleranssız) IoU değerine ulaşarak ilk sürümü (Tol-F1
-  0.593, IoU 0.262) belirgin biçimde geride bırakmıştır. Açılı ızgaralarda (12°, 30°,
-  45°) Tol-F1 0.854–0.958 aralığındadır; 12°’deki düşük ortalama, 2/10
-  numunedeki yanlış pozitif taşmasından kaynaklanmaktadır. Ablasyon deneyleri Moisan PSD ve yerel CFAR
-  adımlarının 45° ızgarada sırasıyla +7.2 ve +12.1 puan katkı sağladığını; Sato çizgi filtresi ile
-  yinelemeli çentik adımlarının ise bu veri kümesinde ölçülebilir bir katkı sağlamadığını göstermiştir. Gürültüye
-  uyarlama, σ<sub>n</sub> = 10 gürültüde Tol-F1’i 0.347’ten 0.929’e yükseltmiştir. Çizik-kanıtı kapısı
-  sayesinde çiziksiz 16 test numunesinin 16’si doğru biçimde PASS kararı almıştır
-  (kapı olmadan 16’si FAIL). Yöntem, görüntü başına en az dört çizik içeren numunelerde
-  kalibre edilmiştir; bir–iki çizikli görüntülerde başarı düşmektedir. Saf NumPy çekirdeği referans
-  kütüphanelere karşı otomatik testlerden geçmiş ve FastAPI tabanlı mobil PWA uygulaması olarak ürünleştirilmiştir.
+  Ayar aşamasında kullanılmamış ayrı sentetik test tohumları üzerinde önerilen hibrit hat düz (0°) ızgarada
+  <strong>0.978 ± 0.016</strong> Tol-F1 (≤ 2 px) ve <strong>0.663</strong> kesin IoU
+  değerine ulaşarak ilk sürümü (Tol-F1 0.593, IoU 0.262) belirgin biçimde geride bırakmıştır; açılı
+  ızgaralarda (12°, 30°, 45°) Tol-F1 0.854–0.958 aralığındadır. Ablasyon deneyleri 45° ızgarada Moisan
+  PSD (+7.2 puan) ve yerel CFAR (+12.1 puan) adımlarının belirleyici olduğunu, gürültüye uyarlamanın σ<sub>n</sub> = 10’da
+  Tol-F1’i 0.347’ten 0.929’e yükselttiğini ve çizik-kanıtı kapısının 16/16 çiziksiz sentetik numunede yanlış
+  alarmı önlediğini göstermiştir. Yöntem ayrıca endüstriyel karanlık-alan kamerasıyla çekilmiş gerçek telefon ekranı yüzey kusuru
+  veri seti (<i>Phone_Screen / MSD</i> [13]; 10 doğrulama, 20 ayrı test çiziği ve 10
+  kusursuz kamera bloğu) üzerinde doğrulanmıştır: dayanıklı medyan-MAD histerezis tabanı ile seyrek çizikli gerçek görüntülerde
+  Otsu çökmesi giderilmiş, hibrit hat ayrı gerçek test kümesinde <strong>0.885 ± 0.139</strong>
+  Tol-F1 (≤ 5 px) ve <strong>0.748</strong> Tol-F1 (≤ 2 px) elde ederek ilk sürümü (0.535)
+  açık farkla, yalnız Gabor’u ise (0.824 ± 0.240; eşleşik fark +0.061, t = 1.88)
+  hem ortalama hem kararlılık bakımından geride bırakmıştır. Kusursuz 10 gerçek kamera bloğunun hiçbirinde yanlış ret
+  (FAIL: 0/10; 8 PASS, 2 WARN — saf Otsu’da
+  10/10 FAIL) oluşmamış; gerçek görüntülere bindirilen 0° ve 45° aktif piksel ızgarasında Fourier
+  çentik filtresi kapalıyken 0.430 / 0.470 olan Tol-F1 (5 px),
+  önerilen açık 2B FFT hattıyla <strong>0.827</strong> /
+  <strong>0.764</strong>’e yükselmiştir. Saf NumPy çekirdeği FastAPI + mobil PWA olarak ürünleştirilmiştir.
 </p>
-<p class="kw"><b>Anahtar Kelimeler:</b> ekran çiziği tespiti, Fourier dönüşümü, çentik filtresi, Gabor filtresi, saf NumPy, görüntü işleme</p>
+<p class="kw"><b>Anahtar Kelimeler:</b> ekran çiziği tespiti, Fourier dönüşümü, çentik filtresi, Gabor ve Sato filtresi, gerçek ekran veri seti, saf NumPy</p>
 
 <h2>Abstract</h2>
 <p>
-  This study detects scratches and cracks on screen surfaces (phones, tablets, monitors) with classical signal and
-  image processing, and implements every mathematical operator of the computational core in pure NumPy without
-  black-box libraries (OpenCV, SciPy, scikit-image, <code>np.fft</code>). The pixel grid and moiré patterns, which
-  have the same width and darkness as scratches, are suppressed in the Fourier domain by an explicit 2-D
-  Cooley–Tukey/Bluestein FFT and an iterative hybrid Gaussian notch filter after a periodic-plus-smooth
-  decomposition. A homomorphic illumination correction, a 12-orientation multi-scale Gabor bank fused with a Sato
-  Hessian line filter, CFAR-like local normalisation, noise-adaptive method selection, hysteresis segmentation and a
-  scratch-evidence gate follow. On held-out test seeds the proposed hybrid pipeline reaches
-  <strong>0.978 ± 0.016</strong> tolerance-F1 (2 px) and <strong>0.663</strong> strict
-  IoU on a straight grid (legacy version: 0.593 and 0.262), and 0.854–0.958
-  tolerance-F1 on rotated grids. Ablation shows that the periodic-plus-smooth decomposition and local normalisation matter
-  most, while the Sato filter and iterative notching add no measurable benefit on this data set. The noise-adaptive
-  switch lifts tolerance-F1 from 0.347 to 0.929 at sensor noise σ<sub>n</sub> = 10, and the evidence gate
-  classifies 16 of 16 scratch-free images correctly. All results are on synthetic data; the method is
-  calibrated for images with at least four scratches.
+  This study detects scratches on screen surfaces using classical signal and image processing, implementing every mathematical
+  operator of the computational core in pure NumPy without black-box libraries (OpenCV, SciPy, scikit-image, <code>np.fft</code>).
+  Periodic pixel grids and moiré patterns are suppressed in the Fourier domain via Moisan periodic-plus-smooth decomposition (PSD),
+  an explicit 2-D Cooley–Tukey/Bluestein FFT and an iterative hybrid Gaussian notch filter, followed by homomorphic correction,
+  geometric-mean fusion of a 12-orientation multi-scale Gabor bank with a Sato Hessian ridge filter, CFAR local normalisation,
+  noise-adaptive switching, hysteresis segmentation with a median-MAD floor, and a scratch-evidence gate. On held-out synthetic
+  test seeds, the hybrid pipeline achieves <strong>0.978 ± 0.016</strong> tolerance-F1 (2 px) and
+  <strong>0.663</strong> strict IoU on straight grids (legacy: 0.593), 0.854–0.958
+  on rotated grids, 0.929 vs 0.347 at noise σ<sub>n</sub> = 10, and 16/16 PASS on scratch-free
+  samples. Validation on a real industrial dark-field mobile phone screen dataset (<i>Phone_Screen / MSD</i> [13]; 10
+  calibration, 20 held-out test scratch images and 10 defect-free camera patches) shows that
+  the proposed hybrid pipeline reaches <strong>0.885 ± 0.139</strong> Tol-F1 (5 px) and
+  <strong>0.748</strong> Tol-F1 (2 px), outperforming the legacy baseline (0.535) and improving over
+  Gabor alone (0.824 ± 0.240, paired Δ = +0.061, t = 1.88) with markedly
+  lower variance, while yielding 0/10 false rejections (8 PASS,
+  2 WARN vs 10/10 FAIL without MAD/gate) on real clean patches and lifting 0°/45°
+  gridded real-screen Tol-F1 (5 px) from 0.430/0.470 (notch off) to
+  <strong>0.827</strong>/<strong>0.764</strong>.
 </p>
-<p class="kw"><b>Keywords:</b> screen scratch detection, Fourier transform, notch filter, Gabor filter, pure NumPy, image processing</p>
+<p class="kw"><b>Keywords:</b> screen scratch detection, Fourier transform, notch filter, Gabor and Sato filter, real phone screen dataset, pure NumPy</p>
 
 <h2>1. Giriş</h2>
 <p>
@@ -151,27 +167,26 @@
 
 <h2>2. Materyal ve Metot</h2>
 
-<h3>2.1. Veri Seti</h3>
+<h3>2.1. Veri Setleri (Kontrollü Sentetik ve Gerçek Endüstriyel Telefon Ekranı)</h3>
 <p>
-  Algoritmaların kontrollü, tekrarlanabilir ve piksel düzeyinde kesin (ground truth) değerlendirilebilmesi
-  amacıyla <code>src/synthetic.py</code> ile gerçekçi sentetik ekran görüntüleri üretilmiştir (Şekil 1).
-  Her numune 512×512 piksel olup düzensiz sinüzoidal aydınlatma, Gauss parlama (glare), vinyet, isteğe bağlı
-  açıda (0°, 12°, 30°, 45°) 16 piksel adımlı piksel ızgarası, sinüzoidal moiré girişimi, kamera bulanıklığı
-  (nokta yayılım işlevi, PSF; Gauss, σ<sub>b</sub> = 0.6 px) ve Gauss sensör gürültüsü (σ<sub>n</sub>) içermektedir.
-  Çizikler değişken kalınlık (1–4 px) ve kontrastta kübik Bézier eğrileri (5 belirgin + 2 soluk) olarak
-  çizilmektedir.
+  Önerilen sistem birbirini tamamlayan iki veri seti üzerinde değerlendirilmiştir: (1) açı, gürültü ve ablasyon
+  etkilerini piksel kesinliğinde izole eden <strong>kontrollü sentetik ekran veri seti</strong> ve (2) fabrika
+  hattında endüstriyel kamerayla çekilmiş, insan uzmanlarca piksel düzeyinde etiketlenmiş <strong>gerçek telefon
+  ekranı yüzey çiziği veri seti (<i>Phone_Screen / MSD</i>)</strong> [13].
+</p>
+<p>
+  <strong>Kontrollü sentetik veri seti (<code>src/synthetic.py</code>).</strong> Her numune 512×512 piksel olup düzensiz
+  sinüzoidal aydınlatma, Gauss parlama (glare), vinyet, isteğe bağlı açıda (0°, 12°, 30°, 45°) 16 piksel adımlı piksel
+  ızgarası, sinüzoidal moiré girişimi, kamera bulanıklığı (PSF; Gauss, σ<sub>b</sub> = 0.6 px) ve Gauss sensör gürültüsü
+  (σ<sub>n</sub>) içermektedir (Şekil 1). Çizikler değişken kalınlık (1–4 px) ve kontrastta kübik Bézier eğrileri
+  (5 belirgin + 2 soluk) olarak üretilir. Aşırı uyumu önlemek için hiperparametre araması yalnızca doğrulama tohumlarında
+  (0–15) yapılmış, tüm sentetik sonuçlar ayrı test tohumlarında (1000+) raporlanmıştır (Tablo 1).
 </p>
 
 <figure>
   <img src="report_figs/fig1_samples.png" alt="Örnek sentetik görüntüler" />
   <figcaption><b>Şekil 1.</b> 0°, 12° ve 45° açılı sentetik ekran görüntüleri (üst) ve piksel düzeyinde Ground Truth maskeleri (alt).</figcaption>
 </figure>
-
-<p>
-  Aşırı uyumu (overfitting) önlemek için hiperparametre araması ve çizik-kanıtı eşiğinin seçimi yalnızca
-  <strong>doğrulama tohumlarında (0–15)</strong> yapılmış; tüm başarı, ablasyon ve gürültü deneyleri ayarda
-  kullanılmamış <strong>ayrı test tohumlarında (1000 ve üzeri)</strong> raporlanmıştır (Tablo 1).
-</p>
 
 <div class="tbl-cap"><b>Tablo 1.</b> Sentetik ekran çiziği veri setinin üretim parametreleri ve ayrımı.</div>
 <table>
@@ -184,6 +199,21 @@
   <tr><td>Çizik Yapısı</td><td>5 belirgin (kontrast 50–100) + 2 soluk (25–45)</td><td>Kübik Bézier, 1–4 px kalınlık</td></tr>
   <tr><td>Doğrulama / Test Ayrımı</td><td>Tohum 0–15 (ayar) / Tohum 1000+ (test)</td><td>Veri sızıntısız değerlendirme</td></tr>
 </table>
+
+<p>
+  <strong>Gerçek endüstriyel telefon ekranı veri seti (<code>data/real_phone_screen/</code>).</strong> Zhang vd. tarafından
+  endüstriyel yüzey kusuru muayenesi için oluşturulan <i>Mobile Phone Screen Surface Defect (MSD / Phone_Screen)</i> veri
+  setinden [13] (SAM-IVD 512×512 adil değerlendirme kesitleri) yalnızca Sınıf 2 (<i>Scratch</i> / çizik) etiketli, dış telefon
+  kasası yansıması içermeyen (iç cam yüzeyi, ROI kırpma eşdeğeri) ve artırılmış kopyalardan arındırılmış 30 benzersiz 512×512
+  gerçek kamera görüntüsü ile piksel düzeyinde Ground Truth maskeleri derlenmiştir. İlk 10 görüntü yalnızca
+  kalibrasyon (<code>val</code>), kalan 20 görüntü ise hiç dokunulmamış test (<code>test</code>) kümesi olarak
+  ayrılmıştır. Ayrıca yalnızca <code>test</code> görüntülerinin çizik etiketinden en az 24 px uzak, kusursuz bölgelerinden
+  10 adet 256×256 gerçek kamera arka plan bloğu (<code>clean_test</code>, sıfır kaynak örtüşmesi) çıkarılmıştır.
+  Karanlık-alan (<i>dark-field</i>) optik aydınlatmada kapalı cam arka planı düşük gri seviyede (medyan 5–9), mikro-çizikler ise
+  ışığı saçarak parlak (<code>polarity="bright"</code>) görünür. Ayrıca aktif ekran muayenesini gerçek çizik morfolojisi üzerinde
+  sınamak için bu 20 test görüntüsüne 0° ve 45° optik alt-piksel emisyon ızgarası ve moiré girişimi bindirilerek
+  (<code>src/real_dataset.py</code>) Fourier çentik bastırmanın gerçek çizikler üzerindeki kurtarma etkisi ölçülmüştür.
+</p>
 
 <h3>2.2. Önerilen Saf NumPy Görüntü İşleme Hattı</h3>
 <p>
@@ -329,7 +359,19 @@
 </p>
 <div class="eq-row">
   <span>T<sub>Otsu</sub> = argmax<sub>t</sub> [ w<sub>1</sub>(t) · w<sub>2</sub>(t) · (μ<sub>1</sub>(t) − μ<sub>2</sub>(t))<sup>2</sup> ]</span>
-  <span class="eq-num">(9)</span>
+  <span class="eq-num">(9a)</span>
+</div>
+<p>
+  Gerçek fabrika görüntülerinde çoğu 512×512 blok yalnızca 1–2 ince çizik içerdiğinden (%0.2–%2 ön-plan alanı),
+  salt Otsu eşiği arka plan gürültü histogramını ikiye bölmektedir. Bunu önlemek için parlak-kutuplu gerçek kamera
+  modunda (<code>polarity="bright"</code> veya <code>"auto"</code>) histerezis eşiklerine dayanıklı medyan-MAD
+  (<i>Median Absolute Deviation</i>) arka plan tabanı eklenmiştir (Denklem 9b; <code>val</code> kümesinde seçilen
+  <i>k<sub>l</sub></i> = 2.5, <i>k<sub>h</sub></i> = 4.5 ve çentik sonrası fiziksel parlaklık kanıt kapısı
+  <i>τ<sub>real</sub></i> = 1.0 gri seviye):
+</p>
+<div class="eq-row">
+  <span>T<sub>low</sub> = maks(0.65·T<sub>Otsu</sub>, μ<sub>med</sub> + k<sub>l</sub>·σ<sub>MAD</sub>), &nbsp; T<sub>high</sub> = maks(1.40·T<sub>Otsu</sub>, μ<sub>med</sub> + k<sub>h</sub>·σ<sub>MAD</sub>), &nbsp; σ<sub>MAD</sub> = 1.4826·med(|Y − μ<sub>med</sub>|)</span>
+  <span class="eq-num">(9b)</span>
 </div>
 
 <h3>2.2.7. Gürültüye Uyarlamalı Yöntem Seçimi</h3>
@@ -391,12 +433,13 @@
   Tüm deneyler Intel Xeon @ 2.10GHz işlemci (2 çekirdek), 7.8 GB bellek, Linux-6.18.44-fc-v3140-x86_64, Python 3.13.18 ve NumPy 2.5.3 üzerinde yürütülmüştür. Üretim katmanındaki (<code>src/</code>) hesaplama çekirdeği yalnızca
   NumPy kullanır; <code>tests/test_no_blackbox.py</code> yasaklı kütüphane (OpenCV, SciPy, scikit-image,
   <code>np.fft</code>) kullanımını ve <code>src/</code> altında NumPy dışı içe aktarmayı engeller. Depodaki otomatik
-  testlerin toplam sayısı 31’dur (16 referans eşdeğerlik testi,
-  2 kara kutu yasağı testi, 4 kanıt kapısı testi, 7 API testi ve gürültü uyarlaması
+  testlerin toplam sayısı 35’dur (16 referans eşdeğerlik testi,
+  2 kara kutu yasağı testi, 4 kanıt kapısı testi, 4 gerçek veri seti testi,
+  7 API testi ve gürültü uyarlaması
   testleri); tümü başarıyla geçmektedir. Referans eşdeğerlik testleri, açık operatörlerin ilgili kütüphane
   sonuçlarıyla testlerde belirtilen sayısal toleransla uyuştuğunu doğrular. Süre ölçümleri tek iş parçacığında,
   512×512 görüntüler için alınmış olup mutlak değerleri donanıma bağlıdır; betikler (<code>benchmark.py</code>,
-  <code>experiments.py</code>, <code>experiments_extra.py</code>) aynı değerleri başka bir makinede yeniden üretir. Varsayılan
+  <code>experiments.py</code>, <code>experiments_extra.py</code>, <code>experiments_real.py</code>) aynı değerleri başka bir makinede yeniden üretir. Varsayılan
   hiperparametreler Tablo 2’de verilmiştir.
 </p>
 
@@ -525,27 +568,83 @@
   <figcaption><b>Şekil 6.</b> 512×512 görüntüde saf NumPy işlem adımlarının ortalama süre dağılımı.</figcaption>
 </figure>
 
+<h3>3.3. Gerçek Endüstriyel Telefon Ekranı Veri Seti Bulguları (Phone_Screen / MSD)</h3>
+<p>
+  Kalibrasyonda hiç kullanılmamış 20 gerçek 512×512 telefon ekranı çiziği görüntüsü (<code>split="test"</code>)
+  ve 10 kusursuz gerçek kamera bloğu (<code>split="clean_test"</code>) üzerindeki nicel sonuçlar Tablo 8 ve
+  Tablo 9’da, görsel örnekler ise Şekil 7’de sunulmuştur. İnsan etiketçilerin 1–2 px genişliğindeki mikro-çizikleri 3–8 px
+  kalınlığında poligonlarla işaretlemesi nedeniyle kesin piksel IoU’su doğal olarak sınırlı kalmakta; çatlak/çizik literatüründe
+  standart olan 5 px toleranslı <strong>Tol-F1 (≤ 5 px)</strong> [5] ve sıkı <strong>Tol-F1 (≤ 2 px)</strong> birlikte
+  raporlanmaktadır.
+</p>
+
+<div class="tbl-cap"><b>Tablo 8.</b> Gerçek telefon ekranı test kümesinde (20 ayrı kamera görüntüsü, <i>Phone_Screen / MSD</i> [13]) yöntem karşılaştırması.</div>
+<table>
+  <tr><th>Yöntem (Parlak Kutup)</th><th>Kesin IoU</th><th>Tol-F1 (≤ 2 px)</th><th>Tol-Kesinlik (5 px)</th><th>Tol-Duyarlılık (5 px)</th><th>Tol-F1 (≤ 5 px)</th></tr>
+  <tr><td>İlk Sürüm (Legacy)</td><td>0.170 ± 0.134</td><td>0.423 ± 0.318</td><td>0.624</td><td>0.634</td><td>0.535 ± 0.394</td></tr>
+  <tr><td>Hibrit — Saf Otsu (MAD Tabansız)</td><td>0.090 ± 0.137</td><td>0.210 ± 0.318</td><td>0.257</td><td>0.951</td><td>0.248 ± 0.366</td></tr>
+  <tr><td>Yalnız Gabor (+ MAD Tabanı)</td><td>0.311 ± 0.095</td><td>0.705 ± 0.205</td><td>0.815</td><td>0.861</td><td>0.824 ± 0.240</td></tr>
+  <tr style="font-weight:bold;background:#f1f5f9;"><td>Önerilen Hibrit (Gabor + Sato + MAD)</td><td>0.322 ± 0.062</td><td>0.748 ± 0.117</td><td>0.891</td><td>0.894</td><td>0.885 ± 0.139</td></tr>
+</table>
+
+<p>
+  Gerçek kamera verisi üç kritik bulguyu ortaya koymaktadır: (1) <strong>MAD histerezis tabanının gerekliliği:</strong> Tablo 7’de
+  sentetik tek çizikli görüntülerde gözlenen Otsu çökmesi, 1–2 çizik içeren gerçek fabrika görüntülerinde de birebir ortaya
+  çıkmış (MAD tabansız saf Otsu Tol-F1₅ = 0.248, duyarlılık yüksek ancak kesinlik 0.257);
+  Denklem (9b)’deki medyan-MAD tabanı skoru <strong>0.885</strong>’e taşımıştır. (2) <strong>Sato Hessian
+  füzyonunun gerçek sensör dokusundaki katkısı:</strong> Sentetik Bézier verisinde yalnız Gabor ile başa baş çıkan hibrit hat,
+  gerçek kamera sensör greni ve toz yansımaları karşısında geometrik ortalama füzyonu sayesinde yalnız Gabor’un önüne geçerek
+  Tol-F1 (≤ 5 px) ortalamasını 0.824’ten <strong>0.885</strong>’e yükseltmiş ve standart
+  sapmayı neredeyse yarıya indirmiştir (0.240 → 0.139; eşleşik fark
+  <strong>+0.061</strong>, 12/20 görüntüde üstün, 6 geride; eşleşik t = 1.88,
+  sd = 19, tek yönlü p = 0.038, iki yönlü p = 0.076). (3) <strong>Kusursuz gerçek ekran blokları ve Fourier ızgara
+  bastırma (Tablo 9):</strong> Kusursuz 10 gerçek kamera bloğunun hiçbirinde yanlış ret oluşmamıştır
+  (<code>FAIL</code>: 0/10, <code>PASS</code>: 8,
+  <code>WARN</code>: 2; saf Otsu’da 10/10 <code>FAIL</code>; temiz
+  bloklarda saf Otsu bileşenlerinin en yüksek fiziksel kontrastı 0.22, çizikli test görüntülerinde en
+  düşük 1.46 gri seviye).
+  Gerçek çizik görüntülerine aktif panel piksel ızgarası ve moiré eklendiğinde çentik filtresi kapalıyken 0° ve 45°’de
+  0.430 ve 0.470’e çöken Tol-F1 (≤ 5 px), önerilen açık 2B FFT +
+  Moisan PSD + Gauss çentik hattıyla sırasıyla <strong>0.827</strong> ve
+  <strong>0.764</strong> düzeyine kurtarılmıştır.
+</p>
+
+<div class="tbl-cap"><b>Tablo 9.</b> Aktif piksel ızgarası bindirilmiş gerçek telefon ekranı görüntülerinde (20 test görüntüsü) Fourier çentik filtresinin etkisi.</div>
+<table>
+  <tr><th>Senaryo / Izgara Açısı</th><th>Konfigürasyon</th><th>Tol-F1 (≤ 2 px)</th><th>Tol-Kesinlik (5 px)</th><th>Tol-Duyarlılık (5 px)</th><th>Tol-F1 (≤ 5 px)</th></tr>
+  <tr><td>Gerçek Ekran + 0° Düz Izgara</td><td>FFT Çentik Kapalı (Uzaysal Hat)</td><td>0.315 ± 0.277</td><td>0.557</td><td>0.469</td><td>0.430 ± 0.353</td></tr>
+  <tr style="font-weight:bold;background:#f1f5f9;"><td>Gerçek Ekran + 0° Düz Izgara</td><td>Önerilen Açık 2B FFT + Çentik</td><td>0.687 ± 0.162</td><td>0.837</td><td>0.852</td><td>0.827 ± 0.182</td></tr>
+  <tr><td>Gerçek Ekran + 45° Açılı Izgara</td><td>FFT Çentik Kapalı (Uzaysal Hat)</td><td>0.349 ± 0.269</td><td>0.573</td><td>0.484</td><td>0.470 ± 0.342</td></tr>
+  <tr style="font-weight:bold;background:#f1f5f9;"><td>Gerçek Ekran + 45° Açılı Izgara</td><td>Önerilen Açık 2B FFT + PSD + Çentik</td><td>0.646 ± 0.201</td><td>0.743</td><td>0.853</td><td>0.764 ± 0.240</td></tr>
+</table>
+
+<figure>
+  <img src="report_figs/fig7_real.png" alt="Gerçek telefon ekranı veri seti sonuçları" style="max-width:94%;" />
+  <figcaption><b>Şekil 7.</b> Gerçek endüstriyel telefon ekranı test numunelerinde (<i>Phone_Screen / MSD</i> [13]) tespit sonuçları: üst satır ham karanlık-alan kamera görüntüsü, alt satır 45° aktif piksel ızgarası + moiré bindirilmiş gerçek görüntü ve 2B FFT çentik kurtarması.</figcaption>
+</figure>
+
 <h2>4. Tartışma ve Sonuçlar</h2>
 <p>
   Bu çalışmada ekran yüzeyindeki çizik ve çatlakların tespiti için Fourier alanında periyodik desen bastırma ile çok ölçekli
-  uzaysal çizgi güçlendirmeyi birleştiren, hesaplama çekirdeği tamamen saf NumPy ile yazılmış şeffaf bir sistem sunulmuştur.
-  Bulgular, Moisan ayrıştırması ve yerel CFAR normalizasyonunun özellikle açılı ızgaralarda belirleyici olduğunu, Gabor
-  bankasının ana çizgi güçlendirici olduğunu, gürültüye uyarlamalı yöntem seçiminin yüksek gürültüdeki çöküşü giderdiğini ve
-  çizik-kanıtı kapısının çiziksiz görüntülerdeki yanlış alarmı kaldırdığını göstermiştir. Sato filtresi ve yinelemeli çentiğin
-  katkısı bu veri kümesinde ölçülememiştir. Açık Cooley–Tukey/Bluestein FFT dahil operatörler referans sonuçlarla belirtilen
-  toleransla uyuşmaktadır; bu, kara kutu bağımlılığı olmadan da kullanılabilir sonuç alınabildiğini göstermektedir.
+  uzaysal çizgi güçlendirmeyi birleştiren, hesaplama çekirdeği tamamen saf NumPy ile yazılmış şeffaf bir sistem sunulmuş ve hem
+  kontrollü sentetik hem de gerçek endüstriyel telefon ekranı (<i>Phone_Screen / MSD</i> [13]) veri setlerinde doğrulanmıştır.
+  Bulgular, Moisan ayrıştırması ve yerel CFAR normalizasyonunun açılı ızgaralarda belirleyici olduğunu, gürültüye uyarlamalı
+  seçimin yüksek gürültüdeki çöküşü önlediğini, medyan-MAD histerezis tabanı ile çizik-kanıtı kapısının ise seyrek çizikli
+  gerçek fabrika görüntülerinde ve kusursuz ekran bloklarında yanlış alarmları ortadan kaldırdığını göstermiştir. Dikkat çekici
+  biçimde, sentetik veride yalnız Gabor ile eşdeğer görünen Sato Hessian filtresi, gerçek kamera görüntülerinde sensör dokusunu
+  bastırarak hibrit hatta hem daha yüksek ortalama hem daha düşük varyans (Tol-F1₅ farkı +0.061, t = 1.88,
+  standart sapma 0.240 → 0.139) sağlamıştır.
 </p>
 <p>
-  <strong>Sınırlamalar.</strong> (i) Tüm nicel değerlendirme sentetik veri üzerindedir; gerçek kamera ve lenste odak, JPEG sıkıştırma
-  ve yansıma etkileri için alan doğrulaması gereklidir ve etiketli bir gerçek veri seti çalışmanın dışındadır. (ii) Yöntem
-  görüntü başına en az dört çizik için kalibredir; bir–iki çizikli görüntülerde başarı düşer (Tablo 7). (iii) Kanıt kapısı yalnızca
-  σ̂<sub>n</sub> ≤ 7.5 için geçerlidir; daha yüksek gürültüde çiziksiz ve çizikli görüntülerin kontrastları çakışır. (iv) Izgara
-  eksenine paralel çizikler spektral olarak ızgara tepeleriyle çakışabilir; test edilmemiştir. (v) PASS/WARN/FAIL eşikleri
-  sezgiseldir. (vi) Ayar ızgarası adımı 16 px, görüntü boyutu 512 px’i tam böler; farklı çözünürlüklerde bu seçim yeniden
-  değerlendirilmelidir. (vii) Saf NumPy uygulaması optimize kütüphanelere göre yavaştır (hibrit hat için 3.0 s,
-  açık FFT <code>np.fft</code>’den çok daha yavaş). (viii) 12° ızgarada bazı numunelerde yanlış pozitif taşması gözlenmiştir.
-  Gelecek çalışmalarda etiketli gerçek ekran fotoğrafı veri seti, kalibrasyonun çizik sayısından bağımsız hale getirilmesi ve
-  çizik derinliği tahmini planlanmaktadır.
+  <strong>Sınırlamalar.</strong> (i) Gerçek veri seti (<i>Phone_Screen / MSD</i>) karanlık-alan endüstriyel kamera çekimlerinden
+  oluşmaktadır; aktif piksel ızgarası testi bu gerçek çizik görüntülerine optik alt-piksel emisyon ağı bindirilerek yapılmıştır,
+  OLED/LCD ekran açıkken el tipi telefon kamerasıyla çekilmiş etiketli bir saha veri seti gelecek çalışmadır. (ii) Varsayılan
+  koyu-çizik modunda salt Otsu eşiği 1–2 çizikli görüntülerde hassastır (Tablo 7); gerçek veri modunda eklenen medyan-MAD tabanı
+  bu sorunu büyük ölçüde çözmektedir. (iii) Kanıt kapısı yalnızca σ̂<sub>n</sub> ≤ 7.5 için etkindir ve ızgaraya tam paralel
+  çizikler spektral olarak ızgara tepeleriyle çakışabilir. (iv) İnsan poligon etiketleri 1–2 px çizik merkezinden daha geniş
+  olduğundan gerçek veride kesin piksel IoU’su (0.322) toleranslı F1’den (0.885) düşüktür.
+  (v) Saf NumPy uygulaması C/C++ tabanlı optimize kütüphanelere göre yavaştır (~3.0 s / 512×512) ve 12° sentetik
+  ızgarada 2/10 numunede yanlış pozitif taşması gözlenmiştir.
 </p>
 
 <h2 style="break-before: page">KAYNAKLAR</h2>
@@ -562,6 +661,7 @@
   <p>[10] J. Canny, "A computational approach to edge detection," <i>IEEE Trans. Pattern Analysis and Machine Intelligence</i>, vol. 8, no. 6, pp. 679–698, 1986.</p>
   <p>[11] T. Y. Zhang and C. Y. Suen, "A fast parallel algorithm for thinning digital patterns," <i>Communications of the ACM</i>, vol. 27, no. 3, pp. 236–239, 1984.</p>
   <p>[12] J. Immerkaer, "Fast noise variance estimation," <i>Computer Vision and Image Understanding</i>, vol. 64, no. 2, pp. 300–302, 1996.</p>
+  <p>[13] J. Zhang, R. Ding, M. Ban, and T. Guo, "FDSNeT: An Accurate Real-Time Surface Defect Segmentation Network," in <i>Proc. IEEE Int. Conf. Acoustics, Speech and Signal Processing (ICASSP)</i>, 2022, pp. 3803–3807.</p>
 </div>
 
 </body>

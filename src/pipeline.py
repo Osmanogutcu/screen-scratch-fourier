@@ -51,6 +51,11 @@ class PipelineConfig:
     refine: bool = True
     refine_block: int = 15
     refine_delta: float = 4.0
+    # Cizik kutuplulugu: "dark" (aydinlik ekranda koyu cizik) | "bright" (karanlik alan kamerasinda parlak cizik) | "auto"
+    polarity: str = "dark"
+    # Seyrek cizikli gercek goruntulerde Otsu cokmesini onleyen medyan-MAD histerezis tabani (0 = kapali)
+    bg_low_sigma: float = 0.0
+    bg_high_sigma: float = 0.0
     # Cizik-kaniti kapisi: maskedeki en guclu bilesenin gercek kontrasti (gri seviye) bu degerin
     # altindaysa goruntu "cizik yok" sayilir. Filtre yaniti goreli esiklendigi icin bu kapi olmadan
     # ciziksiz goruntuler de cizikli raporlanir. Yalniz sigma_est <= noise_switch_sigma icin gecerlidir
@@ -77,21 +82,56 @@ PRESETS = {
 }
 
 
+def make_real_config(preset: str = "hybrid") -> PipelineConfig:
+    """Karanlik alan (dark-field) gercek telefon ekrani veri seti (Phone_Screen / MSD) icin
+    yalnizca val bolumunde (10 goruntu) kalibre edilmis parlak-cizik yapilandirmasi."""
+    base = PRESETS[preset]
+    if preset == "legacy":
+        return replace(base, polarity="bright")
+    return replace(
+        base,
+        polarity="bright",
+        bg_low_sigma=2.5,
+        bg_high_sigma=4.5,
+        refine=False,
+        min_evidence_contrast=1.0,
+    )
+
+
+def _resolve_polarity(raw_img: np.ndarray, cfg: PipelineConfig) -> PipelineConfig:
+    if cfg.polarity != "auto":
+        return cfg
+    # Karanlik alan endustriyel cekimlerde arka plan medyani dusuktur (<85), cizikler isigi sacarak parlak gorunur
+    if float(np.median(raw_img)) < 85.0:
+        if cfg.enhancer == "legacy":
+            return replace(cfg, polarity="bright")
+        kw = {"polarity": "bright"}
+        if cfg.bg_low_sigma == 0.0 and cfg.bg_high_sigma == 0.0:
+            kw["bg_low_sigma"] = 2.5
+            kw["bg_high_sigma"] = 4.5
+            kw["refine"] = False
+        if cfg.min_evidence_contrast == 20.0:
+            kw["min_evidence_contrast"] = 1.0
+        return replace(cfg, **kw)
+    return replace(cfg, polarity="dark")
+
+
 def enhance(spatial_restored: np.ndarray, cfg: PipelineConfig) -> np.ndarray:
-    # Cizikler koyu; Gabor (psi=0) ve morfoloji parlak yapilara yanit verdigi icin ters cevrilir
-    inverted = (255 - spatial_restored).astype(np.uint8)
+    bright = cfg.polarity == "bright"
+    # Koyu ciziklerde goruntu ters cevrilir; parlak (dark-field) ciziklerde dogrudan kullanilir
+    line_input = spatial_restored if bright else (255 - spatial_restored).astype(np.uint8)
 
     if cfg.enhancer == "legacy":
         bank = build_gabor_filter_bank(cfg.gabor_angles, cfg.gabor_scales, ksize=21, zero_mean=False)
-        return directional_tophat(apply_gabor_bank(inverted, bank, clip_negative=False), length=cfg.line_length)
+        return directional_tophat(apply_gabor_bank(line_input, bank, clip_negative=False), length=cfg.line_length)
 
     responses = []
     if cfg.enhancer in ("gabor", "hybrid"):
         bank = build_gabor_filter_bank(cfg.gabor_angles, cfg.gabor_scales, zero_mean=cfg.gabor_zero_mean)
-        gabor = apply_gabor_bank(inverted, bank)
+        gabor = apply_gabor_bank(line_input, bank)
         responses.append(directional_line_opening(gabor, cfg.gabor_angles, cfg.line_length))
     if cfg.enhancer in ("ridge", "hybrid"):
-        responses.append(multiscale_ridge(spatial_restored, cfg.ridge_sigmas, cfg.ridge_method, black_ridges=True))
+        responses.append(multiscale_ridge(spatial_restored, cfg.ridge_sigmas, cfg.ridge_method, black_ridges=not bright))
     if not responses:
         raise ValueError(f"Bilinmeyen enhancer: {cfg.enhancer}")
 
@@ -106,11 +146,16 @@ def segment(enhanced: np.ndarray, spatial_restored: np.ndarray, cfg: PipelineCon
     if cfg.segmenter == "sauvola":
         mask = segment_cracks(enhanced, window_size=25, k=0.15, trace=trace)
     elif cfg.segmenter == "hysteresis":
-        mask = segment_hysteresis(enhanced, cfg.low_k, cfg.high_k, cfg.min_length, cfg.min_elongation, trace=trace)
+        mask = segment_hysteresis(
+            enhanced, cfg.low_k, cfg.high_k, cfg.min_length, cfg.min_elongation,
+            trace=trace, bg_low_sigma=cfg.bg_low_sigma, bg_high_sigma=cfg.bg_high_sigma,
+        )
     else:
         raise ValueError(f"Bilinmeyen segmenter: {cfg.segmenter}")
     if cfg.refine:
-        mask = refine_with_intensity(mask, spatial_restored, cfg.refine_block, cfg.refine_delta)
+        mask = refine_with_intensity(
+            mask, spatial_restored, cfg.refine_block, cfg.refine_delta, polarity=cfg.polarity,
+        )
     return mask
 
 
@@ -142,6 +187,7 @@ def run_pipeline(raw_img: np.ndarray, cfg: PipelineConfig | None = None) -> dict
 
     if raw_img.ndim == 3:
         raw_img = npimg.rgb_to_gray(raw_img)
+    cfg = _resolve_polarity(raw_img, cfg)
 
     if cfg.notch_before_homomorphic:
         t = time.perf_counter()
@@ -183,7 +229,8 @@ def run_pipeline(raw_img: np.ndarray, cfg: PipelineConfig | None = None) -> dict
     gate_applied = False
     if cfg.min_evidence_contrast > 0 and sigma_est <= cfg.noise_switch_sigma:
         gate_applied = True
-        evidence = max_component_contrast(mask, restored)
+        ev_ref = notched if cfg.polarity == "bright" else restored
+        evidence = max_component_contrast(mask, ev_ref, polarity=cfg.polarity)
         if evidence < cfg.min_evidence_contrast:
             mask = np.zeros_like(mask)
     skeleton = extract_skeleton(mask)
@@ -194,6 +241,7 @@ def run_pipeline(raw_img: np.ndarray, cfg: PipelineConfig | None = None) -> dict
         "peaks": [[int(r), int(c)] for r, c in peaks],
         "n_peaks": len(peaks),
         "notch_d0": float(cfg.notch_d0),
+        "polarity_used": cfg.polarity,
         "otsu": seg_trace.get("otsu"),
         "low_thr": seg_trace.get("low_thr"),
         "high_thr": seg_trace.get("high_thr"),
@@ -214,4 +262,4 @@ def run_pipeline(raw_img: np.ndarray, cfg: PipelineConfig | None = None) -> dict
     }
 
 
-__all__ = ["PipelineConfig", "LEGACY_CONFIG", "PRESETS", "run_pipeline", "enhance", "segment", "replace"]
+__all__ = ["PipelineConfig", "LEGACY_CONFIG", "PRESETS", "make_real_config", "run_pipeline", "enhance", "segment", "replace"]

@@ -45,6 +45,7 @@ const themeToggle = $("themeToggle");
 let selectedFile = null;
 let selectedPreset = "hybrid";
 let selectedAngle = "0";
+let selectedRealGrid = "";
 let currentData = null;
 let currentSteps = [];
 let modalIndex = 0;
@@ -59,8 +60,9 @@ const STEP_META = [
 `# src/npimg.py - rgb_to_gray
 rgb = img[..., :3].astype(np.float64)
 y = 0.299 * rgb[..., 0] + 0.587 * rgb[..., 1] + 0.114 * rgb[..., 2]`],
-  ["ground_truth", "Ground Truth", "Sentetik numunenin gerçek çizik maskesi.", "GT (yalnız demo)",
-`# src/synthetic.py - kubik Bezier cizik uretimi
+  ["ground_truth", "Ground Truth", "Gerçek insan etiketi (MSD) veya sentetik referans çizik maskesi.", "GT Maskesi",
+`# Gercek veri seti: data/real_phone_screen/masks/*.png (Phone_Screen / MSD)
+# Sentetik veri seti: src/synthetic.py - kubik Bezier cizik uretimi
 pts = (1-t)**3*p0 + 3*(1-t)**2*t*p1 + 3*(1-t)*t**2*p2 + t**3*p3`],
   ["magnitude_peaks", "FFT Spektrumu + Tepeler", "2B Cooley–Tukey FFT genliği; silinen periyodik tepeler halkalarla işaretli.", "X[k] = Σ x[n]·exp(−2πink/N)",
 `# src/npfft.py - yinelemeli Cooley-Tukey radix-2 kelebek
@@ -149,6 +151,34 @@ $("angleGroup").addEventListener("click", (e) => {
   btn.classList.add("active");
   selectedAngle = btn.dataset.angle;
 });
+$("realGridGroup")?.addEventListener("click", (e) => {
+  const btn = e.target.closest(".seg-btn");
+  if (!btn) return;
+  $("realGridGroup").querySelectorAll(".seg-btn").forEach((b) => b.classList.remove("active"));
+  btn.classList.add("active");
+  selectedRealGrid = btn.dataset.rgrid || "";
+});
+
+// Gercek veri seti listesini yukle
+const realSelect = $("realSelect");
+const realDemoBtn = $("realDemoBtn");
+async function loadRealSamples() {
+  if (!realSelect) return;
+  try {
+    const res = await fetch("/api/real_samples");
+    if (!res.ok) return;
+    const data = await res.json();
+    realSelect.innerHTML = (data.items || []).map((it) => {
+      const desc = it.defect_class === "scratch"
+        ? `Gerçek ekran çiziği (${it.gt_pixels} px GT)`
+        : "Kusursuz gerçek ekran bloğu (PASS testi)";
+      return `<option value="${it.id}">${it.id} — ${desc}</option>`;
+    }).join("");
+  } catch {
+    // cevrimdisi yedek secenek korunur
+  }
+}
+loadRealSamples();
 
 $("seedDec").addEventListener("click", () => { seedInput.value = Math.max(0, (parseInt(seedInput.value, 10) || 0) - 1); });
 $("seedInc").addEventListener("click", () => { seedInput.value = (parseInt(seedInput.value, 10) || 0) + 1; });
@@ -177,9 +207,23 @@ function appendParams(fd) {
   }
 }
 
-// Hazir senaryo butonlari
+// Hazir senaryo butonlari (gercek + sentetik)
 document.querySelectorAll(".scenario-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
+    const realId = btn.dataset.realId;
+    if (realId) {
+      const rgrid = btn.dataset.realGrid || "";
+      if (realSelect) realSelect.value = realId;
+      selectedRealGrid = rgrid;
+      $("realGridGroup")?.querySelectorAll(".seg-btn").forEach((b) => b.classList.toggle("active", (b.dataset.rgrid || "") === rgrid));
+      const fd = new FormData();
+      fd.append("sample_id", realId);
+      fd.append("preset", selectedPreset);
+      if (rgrid !== "") fd.append("grid_angle", rgrid);
+      appendParams(fd);
+      runRequest("/api/real_demo", fd, btn.querySelector("strong").textContent.trim());
+      return;
+    }
     const seed = btn.dataset.seed;
     const angle = btn.dataset.angle;
     const noise = btn.dataset.noise;
@@ -318,13 +362,17 @@ $("cropApply").addEventListener("click", () => {
 // Mobil QR Modali
 async function openQrModal() {
   $("qrModal").classList.remove("hidden");
+  const qrImg = $("qrImg");
+  qrImg.classList.remove("hidden");
+  qrImg.onerror = () => qrImg.classList.add("hidden");
   try {
     const res = await fetch("/api/network");
     const info = await res.json();
     $("qrUrl").textContent = info.url;
-    $("qrImg").src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(info.url)}`;
+    qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(info.url)}`;
   } catch {
     $("qrUrl").textContent = window.location.origin;
+    qrImg.classList.add("hidden");
   }
 }
 $("qrBtn").addEventListener("click", openQrModal);
@@ -364,7 +412,11 @@ function setStatus(msg, { loading = false, error = false } = {}) {
     }, 650);
   }
 }
-function setBusy(busy) { analyzeBtn.disabled = busy || !selectedFile; demoBtn.disabled = busy; }
+function setBusy(busy) {
+  analyzeBtn.disabled = busy || !selectedFile;
+  demoBtn.disabled = busy;
+  if (realDemoBtn) realDemoBtn.disabled = busy;
+}
 
 // Once / Sonra karsilastirma
 function updateCompareSlider(val) {
@@ -406,12 +458,21 @@ function renderResults(data, label = "") {
     { label: "Ortalama Genişlik", val: `${d.Mean_Scratch_Width_px ?? 0} px`, cls: "" },
   ];
   if (m) {
-    cards.push(
-      { label: "Tol-F1 (≤2 px)", val: `${m.Tol_F1}`, cls: "good", pct: Math.round(m.Tol_F1 * 100) },
-      { label: "IoU (kesin)", val: `${m.IoU}`, cls: "accent", pct: Math.round(m.IoU * 100) },
-      { label: "Tol-Precision", val: `${m.Tol_Precision}`, cls: "", pct: Math.round(m.Tol_Precision * 100) },
-      { label: "Tol-Recall", val: `${m.Tol_Recall}`, cls: "", pct: Math.round(m.Tol_Recall * 100) }
-    );
+    if (m.Tol_F1_5px !== undefined) {
+      cards.push(
+        { label: "Tol-F1 (≤5 px, Shi)", val: `${m.Tol_F1_5px}`, cls: "good", pct: Math.round(m.Tol_F1_5px * 100) },
+        { label: "Tol-F1 (≤2 px)", val: `${m.Tol_F1}`, cls: "good", pct: Math.round(m.Tol_F1 * 100) },
+        { label: "IoU (kesin)", val: `${m.IoU}`, cls: "accent", pct: Math.round(m.IoU * 100) },
+        { label: "Tol-Recall (5 px)", val: `${m.Tol_Recall_5px}`, cls: "", pct: Math.round(m.Tol_Recall_5px * 100) }
+      );
+    } else {
+      cards.push(
+        { label: "Tol-F1 (≤2 px)", val: `${m.Tol_F1}`, cls: "good", pct: Math.round(m.Tol_F1 * 100) },
+        { label: "IoU (kesin)", val: `${m.IoU}`, cls: "accent", pct: Math.round(m.IoU * 100) },
+        { label: "Tol-Precision", val: `${m.Tol_Precision}`, cls: "", pct: Math.round(m.Tol_Precision * 100) },
+        { label: "Tol-Recall", val: `${m.Tol_Recall}`, cls: "", pct: Math.round(m.Tol_Recall * 100) }
+      );
+    }
   }
   metricsGrid.innerHTML = cards
     .map((c) => `
@@ -470,11 +531,11 @@ function renderResults(data, label = "") {
   traceContent.innerHTML = `
     <table class="trace-table">
       <tr><th>Parametre / Ara Değer</th><th>Sonuç</th></tr>
-      <tr><td>Görüntü boyutu</td><td>${(data.size || []).join(" × ")} px</td></tr>
+      <tr><td>Görüntü boyutu / Kutupluluk</td><td>${(data.size || []).join(" × ")} px · ${tr.polarity_used === "bright" ? "Parlak çizik (karanlık alan)" : "Koyu çizik (aydınlık alan)"}</td></tr>
       <tr><td>Tespit edilen FFT tepe sayısı</td><td>${tr.n_peaks ?? "-"} (notch d0 = ${tr.notch_d0 ?? "-"})</td></tr>
       <tr><td>Otsu / Low / High eşikleri</td><td>${tr.otsu ?? "-"} / ${tr.low_thr ?? "-"} / ${tr.high_thr ?? "-"}</td></tr>
       <tr><td>Şekil filtresi bileşen sayısı</td><td>${tr.n_components_before ?? "-"} → ${tr.n_components_after_shape_filter ?? "-"}</td></tr>
-      <tr><td>Yoğunluk inceltme (delta)</td><td>${tr.refine_delta ?? "kapalı"}</td></tr>
+      <tr><td>Kanıt kontrastı / Gürültü σ̂</td><td>${tr.evidence_contrast ?? "-"} gri seviye · σ̂ = ${tr.noise_sigma_est ?? "-"}</td></tr>
     </table>
     <div class="peaks-list"><strong>İlk 24 FFT tepesi (r, c):</strong> ${peaksPreview || "yok"}</div>`;
 
@@ -562,7 +623,18 @@ demoBtn.addEventListener("click", () => {
   fd.append("grid_angle", selectedAngle);
   fd.append("preset", selectedPreset);
   appendParams(fd);
-  runRequest("/api/demo", fd, `Demo ${selectedAngle}° #${seed}`);
+  runRequest("/api/demo", fd, `Sentetik ${selectedAngle}° #${seed}`);
+});
+
+realDemoBtn?.addEventListener("click", () => {
+  const sid = realSelect?.value || "real_11_11842";
+  const fd = new FormData();
+  fd.append("sample_id", sid);
+  fd.append("preset", selectedPreset);
+  if (selectedRealGrid !== "") fd.append("grid_angle", selectedRealGrid);
+  appendParams(fd);
+  const tag = selectedRealGrid !== "" ? `Gerçek ${sid} (+${selectedRealGrid}°)` : `Gerçek ${sid}`;
+  runRequest("/api/real_demo", fd, tag);
 });
 
 // Indirme & Yazdirma

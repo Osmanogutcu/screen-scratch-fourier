@@ -1,0 +1,321 @@
+method,noise_sigma,seed,Tol_F1
+Legacy,0.0,1000,0.6719
+Legacy,0.0,1001,0.6167
+Legacy,0.0,1002,0.7326
+Legacy,0.0,1003,0.5474
+Legacy,0.0,1004,0.6908
+Legacy,0.0,1005,0.7222
+Legacy,0.0,1006,0.6736
+Legacy,0.0,1007,0.2856
+Legacy,0.0,1008,0.5654
+Legacy,0.0,1009,0.7758
+Gabor,0.0,1000,0.9957
+Gabor,0.0,1001,0.9868
+Gabor,0.0,1002,0.9936
+Gabor,0.0,1003,0.9961
+Gabor,0.0,1004,0.9898
+Gabor,0.0,1005,0.9814
+Gabor,0.0,1006,0.9073
+Gabor,0.0,1007,0.9847
+Gabor,0.0,1008,0.9999
+Gabor,0.0,1009,0.9918
+Hybrid (sabit),0.0,1000,0.9987
+Hybrid (sabit),0.0,1001,0.9865
+Hybrid (sabit),0.0,1002,0.9886
+Hybrid (sabit),0.0,1003,0.9999
+Hybrid (sabit),0.0,1004,0.997
+Hybrid (sabit),0.0,1005,0.9815
+Hybrid (sabit),0.0,1006,0.9996
+Hybrid (sabit),0.0,1007,0.9884
+Hybrid (sabit),0.0,1008,0.9803
+Hybrid (sabit),0.0,1009,0.9942
+Hybrid (uyarlamalı),0.0,1000,0.9987
+Hybrid (uyarlamalı),0.0,1001,0.9865
+Hybrid (uyarlamalı),0.0,1002,0.9886
+Hybrid (uyarlamalı),0.0,1003,0.9999
+Hybrid (uyarlamalı),0.0,1004,0.997
+Hybrid (uyarlamalı),0.0,1005,0.9815
+Hybrid (uyarlamalı),0.0,1006,0.9996
+Hybrid (uyarlamalı),0.0,1007,0.9884
+Hybrid (uyarlamalı),0.0,1008,0.9803
+Hybrid (uyarlamalı),0.0,1009,0.9942
+Legacy,3.0,1000,0.6815
+Legacy,3.0,1001,0.6173
+Legacy,3.0,1002,0.5636
+Legacy,3.0,1003,0.5515
+Legacy,3.0,1004,0.6664
+Legacy,3.0,1005,0.7127
+Legacy,3.0,1006,0.6588
+Legacy,3.0,1007,0.2809
+Legacy,3.0,1008,0.5652
+Legacy,3.0,1009,0.7257
+Gabor,3.0,1000,0.9924
+Gabor,3.0,1001,0.9718
+Gabor,3.0,1002,0.9867
+Gabor,3.0,1003,0.9848
+Gabor,3.0,1004,0.9662
+Gabor,3.0,1005,0.9767
+Gabor,3.0,1006,0.989
+Gabor,3.0,1007,0.98
+Gabor,3.0,1008,0.9762
+Gabor,3.0,1009,0.948
+Hybrid (sabit),3.0,1000,0.9918
+Hybrid (sabit),3.0,1001,0.9578
+Hybrid (sabit),3.0,1002,0.9895
+Hybrid (sabit),3.0,1003,0.9954
+Hybrid (sabit),3.0,1004,0.9661
+Hybrid (sabit),3.0,1005,0.9798
+Hybrid (sabit),3.0,1006,0.9924
+Hybrid (sabit),3.0,1007,0.987
+Hybrid (sabit),3.0,1008,0.976
+Hybrid (sabit),3.0,1009,0.9488
+Hybrid (uyarlamalı),3.0,1000,0.9918
+Hybrid (uyarlamalı),3.0,1001,0.9578
+Hybrid (uyarlamalı),3.0,1002,0.9895
+Hybrid (uyarlamalı),3.0,1003,0.9954
+Hybrid (uyarlamalı),3.0,1004,0.9661
+Hybrid (uyarlamalı),3.0,1005,0.9798
+Hybrid (uyarlamalı),3.0,1006,0.9924
+Hybrid (uyarlamalı),3.0,1007,0.987
+Hybrid (uyarlamalı),3.0,1008,0.976
+Hybrid (uyarlamalı),3.0,1009,0.9488
+Legacy,6.0,1000,0.6547
+Legacy,6.0,1001,0.6164
+Legacy,6.0,1002,0.5461
+Legacy,6.0,1003,0.5093
+Legacy,6.0,1004,0.632
+Legacy,6.0,1005,0.6925
+Legacy,6.0,1006,0.6592
+Legacy,6.0,1007,0.2712
+Legacy,6.0,1008,0.5617
+Legacy,6.0,1009,0.6949
+Gabor,6.0,1000,0.9774
+Gabor,6.0,1001,0.9356
+Gabor,6.0,1002,0.9628
+Gabor,6.0,1003,0.9791
+Gabor,6.0,1004,0.9125
+Gabor,6.0,1005,0.9747
+Gabor,6.0,1006,0.9835
+Gabor,6.0,1007,0.9595
+Gabor,6.0,1008,0.8999
+Gabor,6.0,1009,0.9199
+Hybrid (sabit),6.0,1000,0.9765
+Hybrid (sabit),6.0,1001,0.937
+Hybrid (sabit),6.0,1002,0.9665
+Hybrid (sabit),6.0,1003,0.9876
+Hybrid (sabit),6.0,1004,0.9369
+Hybrid (sabit),6.0,1005,0.9757
+Hybrid (sabit),6.0,1006,0.9795
+Hybrid (sabit),6.0,1007,0.9793
+Hybrid (sabit),6.0,1008,0.9205
+Hybrid (sabit),6.0,1009,0.9234
+Hybrid (uyarlamalı),6.0,1000,0.9765
+Hybrid (uyarlamalı),6.0,1001,0.937
+Hybrid (uyarlamalı),6.0,1002,0.9665
+Hybrid (uyarlamalı),6.0,1003,0.9876
+Hybrid (uyarlamalı),6.0,1004,0.9369
+Hybrid (uyarlamalı),6.0,1005,0.9757
+Hybrid (uyarlamalı),6.0,1006,0.9795
+Hybrid (uyarlamalı),6.0,1007,0.9793
+Hybrid (uyarlamalı),6.0,1008,0.9205
+Hybrid (uyarlamalı),6.0,1009,0.9234
+Legacy,8.0,1000,0.3479
+Legacy,8.0,1001,0.5781
+Legacy,8.0,1002,0.5305
+Legacy,8.0,1003,0.4983
+Legacy,8.0,1004,0.6182
+Legacy,8.0,1005,0.6607
+Legacy,8.0,1006,0.6446
+Legacy,8.0,1007,0.275
+Legacy,8.0,1008,0.5634
+Legacy,8.0,1009,0.6876
+Gabor,8.0,1000,0.9734
+Gabor,8.0,1001,0.9323
+Gabor,8.0,1002,0.9639
+Gabor,8.0,1003,0.9695
+Gabor,8.0,1004,0.9014
+Gabor,8.0,1005,0.9692
+Gabor,8.0,1006,0.963
+Gabor,8.0,1007,0.9402
+Gabor,8.0,1008,0.875
+Gabor,8.0,1009,0.9206
+Hybrid (sabit),8.0,1000,0.9729
+Hybrid (sabit),8.0,1001,0.942
+Hybrid (sabit),8.0,1002,0.9606
+Hybrid (sabit),8.0,1003,0.0988
+Hybrid (sabit),8.0,1004,0.9263
+Hybrid (sabit),8.0,1005,0.9725
+Hybrid (sabit),8.0,1006,0.104
+Hybrid (sabit),8.0,1007,0.9612
+Hybrid (sabit),8.0,1008,0.9362
+Hybrid (sabit),8.0,1009,0.9082
+Hybrid (uyarlamalı),8.0,1000,0.9709
+Hybrid (uyarlamalı),8.0,1001,0.9339
+Hybrid (uyarlamalı),8.0,1002,0.9607
+Hybrid (uyarlamalı),8.0,1003,0.9655
+Hybrid (uyarlamalı),8.0,1004,0.9082
+Hybrid (uyarlamalı),8.0,1005,0.956
+Hybrid (uyarlamalı),8.0,1006,0.9595
+Hybrid (uyarlamalı),8.0,1007,0.9771
+Hybrid (uyarlamalı),8.0,1008,0.869
+Hybrid (uyarlamalı),8.0,1009,0.9101
+Legacy,10.0,1000,0.2069
+Legacy,10.0,1001,0.5868
+Legacy,10.0,1002,0.5203
+Legacy,10.0,1003,0.2086
+Legacy,10.0,1004,0.2218
+Legacy,10.0,1005,0.391
+Legacy,10.0,1006,0.2673
+Legacy,10.0,1007,0.2901
+Legacy,10.0,1008,0.5524
+Legacy,10.0,1009,0.7014
+Gabor,10.0,1000,0.9668
+Gabor,10.0,1001,0.9256
+Gabor,10.0,1002,0.9607
+Gabor,10.0,1003,0.942
+Gabor,10.0,1004,0.8877
+Gabor,10.0,1005,0.9616
+Gabor,10.0,1006,0.9337
+Gabor,10.0,1007,0.8908
+Gabor,10.0,1008,0.8318
+Gabor,10.0,1009,0.9044
+Hybrid (sabit),10.0,1000,0.0952
+Hybrid (sabit),10.0,1001,0.0852
+Hybrid (sabit),10.0,1002,0.0944
+Hybrid (sabit),10.0,1003,0.0907
+Hybrid (sabit),10.0,1004,0.0938
+Hybrid (sabit),10.0,1005,0.9691
+Hybrid (sabit),10.0,1006,0.0952
+Hybrid (sabit),10.0,1007,0.9381
+Hybrid (sabit),10.0,1008,0.9163
+Hybrid (sabit),10.0,1009,0.0927
+Hybrid (uyarlamalı),10.0,1000,0.9645
+Hybrid (uyarlamalı),10.0,1001,0.9263
+Hybrid (uyarlamalı),10.0,1002,0.9564
+Hybrid (uyarlamalı),10.0,1003,0.9553
+Hybrid (uyarlamalı),10.0,1004,0.9022
+Hybrid (uyarlamalı),10.0,1005,0.9549
+Hybrid (uyarlamalı),10.0,1006,0.9231
+Hybrid (uyarlamalı),10.0,1007,0.9389
+Hybrid (uyarlamalı),10.0,1008,0.8653
+Hybrid (uyarlamalı),10.0,1009,0.9038
+Legacy,12.0,1000,0.1811
+Legacy,12.0,1001,0.1778
+Legacy,12.0,1002,0.4947
+Legacy,12.0,1003,0.1529
+Legacy,12.0,1004,0.206
+Legacy,12.0,1005,0.2717
+Legacy,12.0,1006,0.1922
+Legacy,12.0,1007,0.2948
+Legacy,12.0,1008,0.551
+Legacy,12.0,1009,0.26
+Gabor,12.0,1000,0.9564
+Gabor,12.0,1001,0.896
+Gabor,12.0,1002,0.9577
+Gabor,12.0,1003,0.9042
+Gabor,12.0,1004,0.8752
+Gabor,12.0,1005,0.9551
+Gabor,12.0,1006,0.8873
+Gabor,12.0,1007,0.888
+Gabor,12.0,1008,0.8284
+Gabor,12.0,1009,0.9005
+Hybrid (sabit),12.0,1000,0.0903
+Hybrid (sabit),12.0,1001,0.0815
+Hybrid (sabit),12.0,1002,0.0906
+Hybrid (sabit),12.0,1003,0.0865
+Hybrid (sabit),12.0,1004,0.0873
+Hybrid (sabit),12.0,1005,0.1059
+Hybrid (sabit),12.0,1006,0.0899
+Hybrid (sabit),12.0,1007,0.916
+Hybrid (sabit),12.0,1008,0.0936
+Hybrid (sabit),12.0,1009,0.0883
+Hybrid (uyarlamalı),12.0,1000,0.9588
+Hybrid (uyarlamalı),12.0,1001,0.9321
+Hybrid (uyarlamalı),12.0,1002,0.951
+Hybrid (uyarlamalı),12.0,1003,0.929
+Hybrid (uyarlamalı),12.0,1004,0.8858
+Hybrid (uyarlamalı),12.0,1005,0.9555
+Hybrid (uyarlamalı),12.0,1006,0.899
+Hybrid (uyarlamalı),12.0,1007,0.9382
+Hybrid (uyarlamalı),12.0,1008,0.8858
+Hybrid (uyarlamalı),12.0,1009,0.9016
+Legacy,15.0,1000,0.1577
+Legacy,15.0,1001,0.1539
+Legacy,15.0,1002,0.2395
+Legacy,15.0,1003,0.1358
+Legacy,15.0,1004,0.1657
+Legacy,15.0,1005,0.2026
+Legacy,15.0,1006,0.1754
+Legacy,15.0,1007,0.3603
+Legacy,15.0,1008,0.145
+Legacy,15.0,1009,0.2022
+Gabor,15.0,1000,0.854
+Gabor,15.0,1001,0.0773
+Gabor,15.0,1002,0.9244
+Gabor,15.0,1003,0.0819
+Gabor,15.0,1004,0.7966
+Gabor,15.0,1005,0.8986
+Gabor,15.0,1006,0.0861
+Gabor,15.0,1007,0.8866
+Gabor,15.0,1008,0.7568
+Gabor,15.0,1009,0.842
+Hybrid (sabit),15.0,1000,0.0893
+Hybrid (sabit),15.0,1001,0.0774
+Hybrid (sabit),15.0,1002,0.0864
+Hybrid (sabit),15.0,1003,0.0825
+Hybrid (sabit),15.0,1004,0.08
+Hybrid (sabit),15.0,1005,0.0995
+Hybrid (sabit),15.0,1006,0.0868
+Hybrid (sabit),15.0,1007,0.115
+Hybrid (sabit),15.0,1008,0.0879
+Hybrid (sabit),15.0,1009,0.0855
+Hybrid (uyarlamalı),15.0,1000,0.9242
+Hybrid (uyarlamalı),15.0,1001,0.9252
+Hybrid (uyarlamalı),15.0,1002,0.9409
+Hybrid (uyarlamalı),15.0,1003,0.0846
+Hybrid (uyarlamalı),15.0,1004,0.8136
+Hybrid (uyarlamalı),15.0,1005,0.931
+Hybrid (uyarlamalı),15.0,1006,0.0891
+Hybrid (uyarlamalı),15.0,1007,0.9303
+Hybrid (uyarlamalı),15.0,1008,0.8502
+Hybrid (uyarlamalı),15.0,1009,0.8694
+Legacy,20.0,1000,0.1455
+Legacy,20.0,1001,0.133
+Legacy,20.0,1002,0.1821
+Legacy,20.0,1003,0.1235
+Legacy,20.0,1004,0.1337
+Legacy,20.0,1005,0.1635
+Legacy,20.0,1006,0.1485
+Legacy,20.0,1007,0.4105
+Legacy,20.0,1008,0.123
+Legacy,20.0,1009,0.1878
+Gabor,20.0,1000,0.0848
+Gabor,20.0,1001,0.073
+Gabor,20.0,1002,0.0841
+Gabor,20.0,1003,0.078
+Gabor,20.0,1004,0.0761
+Gabor,20.0,1005,0.0948
+Gabor,20.0,1006,0.082
+Gabor,20.0,1007,0.6904
+Gabor,20.0,1008,0.0816
+Gabor,20.0,1009,0.0847
+Hybrid (sabit),20.0,1000,0.085
+Hybrid (sabit),20.0,1001,0.0734
+Hybrid (sabit),20.0,1002,0.0845
+Hybrid (sabit),20.0,1003,0.0785
+Hybrid (sabit),20.0,1004,0.0764
+Hybrid (sabit),20.0,1005,0.0953
+Hybrid (sabit),20.0,1006,0.0825
+Hybrid (sabit),20.0,1007,0.1068
+Hybrid (sabit),20.0,1008,0.0819
+Hybrid (sabit),20.0,1009,0.0852
+Hybrid (uyarlamalı),20.0,1000,0.0876
+Hybrid (uyarlamalı),20.0,1001,0.075
+Hybrid (uyarlamalı),20.0,1002,0.0864
+Hybrid (uyarlamalı),20.0,1003,0.0798
+Hybrid (uyarlamalı),20.0,1004,0.0784
+Hybrid (uyarlamalı),20.0,1005,0.0984
+Hybrid (uyarlamalı),20.0,1006,0.0837
+Hybrid (uyarlamalı),20.0,1007,0.9042
+Hybrid (uyarlamalı),20.0,1008,0.0833
+Hybrid (uyarlamalı),20.0,1009,0.0869

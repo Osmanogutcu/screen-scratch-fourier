@@ -2,6 +2,7 @@
 import base64
 from dataclasses import replace
 import io
+import json
 from pathlib import Path
 import socket
 
@@ -13,15 +14,18 @@ from fastapi.staticfiles import StaticFiles
 from src import npimg
 from src.evaluator import (analyze_damage, classify_quality,
                            compute_academic_metrics, compute_tolerance_metrics)
-from src.pipeline import PRESETS, PipelineConfig, run_pipeline
+from src.pipeline import PRESETS, PipelineConfig, make_real_config, run_pipeline
+from src.real_dataset import add_optical_subpixel_grid
 from src.synthetic import generate_screen_sample
 from src.visualize import annotate_fft_peaks, apply_colormap, error_overlay
 
 MAX_UPLOAD_BYTES = 15 * 1024 * 1024  # 15 MB
 MAX_BATCH_FILES = 20
+ROOT_DIR = Path(__file__).resolve().parent.parent
 STATIC_DIR = Path(__file__).resolve().parent / "static"
+REAL_DATA_DIR = ROOT_DIR / "data" / "real_phone_screen"
 
-app = FastAPI(title="Ekran Cizik Analizi", version="2.1.0")
+app = FastAPI(title="Ekran Cizik Analizi", version="2.2.0")
 
 
 @app.middleware("http")
@@ -86,20 +90,30 @@ def _apply_overrides(
     return replace(base_cfg, **kw) if kw else base_cfg
 
 
-def _pack_response(out: dict, gt: np.ndarray | None = None) -> dict:
+def _boost_dark_field(gray: np.ndarray) -> np.ndarray:
+    """Karanlik alan (dark-field) kamerada [4..25] araligindaki goruntuyu ekran gosterimi icin acar."""
+    lo, hi = np.percentile(gray, [5.0, 99.7])
+    if hi <= lo:
+        return gray
+    return np.clip((gray.astype(np.float64) - lo) / (hi - lo) * 255.0, 0, 255).astype(np.uint8)
+
+
+def _pack_response(out: dict, gt: np.ndarray | None = None, boost_display: bool = False) -> dict:
     damage = analyze_damage(out["mask"], out["skeleton"])
     quality = classify_quality(damage)
     mag_u8 = npimg.normalize_minmax(out["magnitude"])
+    disp_gray = _boost_dark_field(out["gray"]) if boost_display else out["gray"]
+    disp_notched = _boost_dark_field(out["notched"]) if boost_display else out["notched"]
     images = {
-        "gray": _to_png_data_url(out["gray"]),
+        "gray": _to_png_data_url(disp_gray),
         "magnitude": _to_png_data_url(mag_u8),
         "magnitude_peaks": _to_png_data_url(annotate_fft_peaks(mag_u8, out["peaks"])),
         "notch_mask": _to_png_data_url(np.clip(out["notch_mask"] * 255.0, 0, 255).astype(np.uint8)),
-        "notched": _to_png_data_url(out["notched"]),
+        "notched": _to_png_data_url(disp_notched),
         "homomorphic": _to_png_data_url(out["homomorphic"]),
         "enhanced": _to_png_data_url(apply_colormap(out["enhanced"], "inferno")),
         "mask": _to_png_data_url(out["mask"]),
-        "overlay": _to_png_data_url(error_overlay(out["gray"], out["mask"], gt)),
+        "overlay": _to_png_data_url(error_overlay(disp_gray, out["mask"], gt)),
     }
     payload = {
         "size": [int(out["gray"].shape[0]), int(out["gray"].shape[1])],
@@ -112,6 +126,10 @@ def _pack_response(out: dict, gt: np.ndarray | None = None) -> dict:
         metrics = {}
         metrics.update(compute_academic_metrics(out["mask"], gt))
         metrics.update(compute_tolerance_metrics(out["mask"], gt, tol=2.0))
+        tol5 = compute_tolerance_metrics(out["mask"], gt, tol=5.0)
+        metrics["Tol_F1_5px"] = tol5["Tol_F1"]
+        metrics["Tol_Precision_5px"] = tol5["Tol_Precision"]
+        metrics["Tol_Recall_5px"] = tol5["Tol_Recall"]
         payload["metrics"] = metrics
         payload["images"]["ground_truth"] = _to_png_data_url(gt)
     return payload
@@ -152,6 +170,7 @@ def network_info():
 async def analyze(
     file: UploadFile = File(...),
     preset: str = Form("hybrid"),
+    polarity: str = Form("auto"),
     max_side: int = Form(1024),
     notch_d0: float | None = Form(None),
     high_k: float | None = Form(None),
@@ -160,6 +179,8 @@ async def analyze(
 ):
     if preset not in PRESETS:
         raise HTTPException(status_code=400, detail=f"Gecersiz preset: {preset}")
+    if polarity not in ("auto", "dark", "bright"):
+        raise HTTPException(status_code=400, detail=f"Gecersiz polarity: {polarity}")
 
     raw_bytes = await file.read()
     if len(raw_bytes) > MAX_UPLOAD_BYTES:
@@ -170,17 +191,20 @@ async def analyze(
     except (UnidentifiedImageError, OSError, ValueError):
         raise HTTPException(status_code=400, detail="Goruntu dosyasi okunamadi. Gecerli bir PNG/JPEG yukleyin.")
 
-    cfg = _apply_overrides(PRESETS[preset], notch_d0, high_k, min_length, peak_k_sigma)
+    base_cfg = make_real_config(preset) if polarity == "bright" else replace(PRESETS[preset], polarity=polarity)
+    cfg = _apply_overrides(base_cfg, notch_d0, high_k, min_length, peak_k_sigma)
     gray = npimg.rgb_to_gray(np.asarray(pil_img))
     gray = _resize_max_side(gray, max_side)
     out = run_pipeline(gray, cfg)
-    return _pack_response(out, gt=None)
+    boost = out["trace"].get("polarity_used") == "bright" and float(np.percentile(gray, 99.5)) < 90.0
+    return _pack_response(out, gt=None, boost_display=boost)
 
 
 @app.post("/api/batch")
 async def batch_analyze(
     files: list[UploadFile] = File(...),
     preset: str = Form("hybrid"),
+    polarity: str = Form("auto"),
     max_side: int = Form(768),
     notch_d0: float | None = Form(None),
     high_k: float | None = Form(None),
@@ -189,12 +213,15 @@ async def batch_analyze(
 ):
     if preset not in PRESETS:
         raise HTTPException(status_code=400, detail=f"Gecersiz preset: {preset}")
+    if polarity not in ("auto", "dark", "bright"):
+        raise HTTPException(status_code=400, detail=f"Gecersiz polarity: {polarity}")
     if not files:
         raise HTTPException(status_code=400, detail="En az bir goruntu dosyasi yukleyin.")
     if len(files) > MAX_BATCH_FILES:
         raise HTTPException(status_code=400, detail=f"Tek seferde en fazla {MAX_BATCH_FILES} dosya analiz edilebilir.")
 
-    cfg = _apply_overrides(PRESETS[preset], notch_d0, high_k, min_length, peak_k_sigma)
+    base_cfg = make_real_config(preset) if polarity == "bright" else replace(PRESETS[preset], polarity=polarity)
+    cfg = _apply_overrides(base_cfg, notch_d0, high_k, min_length, peak_k_sigma)
     results = []
     counts = {"PASS": 0, "WARN": 0, "FAIL": 0, "ERROR": 0}
 
@@ -249,6 +276,69 @@ def demo(
     out = run_pipeline(raw_img, cfg)
     resp = _pack_response(out, gt=gt_mask)
     resp["meta"] = meta
+    return resp
+
+
+def _load_real_manifest() -> dict:
+    mpath = REAL_DATA_DIR / "manifest.json"
+    if not mpath.exists():
+        raise HTTPException(status_code=404, detail="Gercek veri seti bulunamadi (data/real_phone_screen/manifest.json).")
+    return json.loads(mpath.read_text(encoding="utf-8"))
+
+
+@app.get("/api/real_samples")
+def real_samples():
+    manifest = _load_real_manifest()
+    items = [
+        {
+            "id": it["id"],
+            "split": it["split"],
+            "defect_class": it["defect_class"],
+            "gt_pixels": it["gt_pixels"],
+        }
+        for it in manifest["items"]
+        if it["split"] in ("test", "clean_test")
+    ]
+    return {
+        "dataset_name": manifest["dataset_name"],
+        "citation": manifest["primary_citation"],
+        "items": items,
+    }
+
+
+@app.post("/api/real_demo")
+def real_demo(
+    sample_id: str = Form("real_11_11842"),
+    preset: str = Form("hybrid"),
+    grid_angle: float | None = Form(None),
+    notch_d0: float | None = Form(None),
+    high_k: float | None = Form(None),
+    min_length: float | None = Form(None),
+    peak_k_sigma: float | None = Form(None),
+):
+    if preset not in PRESETS:
+        raise HTTPException(status_code=400, detail=f"Gecersiz preset: {preset}")
+    manifest = _load_real_manifest()
+    by_id = {it["id"]: it for it in manifest["items"]}
+    if sample_id not in by_id:
+        raise HTTPException(status_code=404, detail=f"Bilinmeyen gercek numune: {sample_id}")
+
+    item = by_id[sample_id]
+    raw_img = np.asarray(Image.open(REAL_DATA_DIR / item["image"]).convert("L"))
+    gt_mask = (np.asarray(Image.open(REAL_DATA_DIR / item["mask"])) > 0).astype(np.uint8) * 255
+    if grid_angle is not None:
+        raw_img = add_optical_subpixel_grid(raw_img, grid_angle=float(grid_angle))
+
+    cfg = _apply_overrides(make_real_config(preset), notch_d0, high_k, min_length, peak_k_sigma)
+    out = run_pipeline(raw_img, cfg)
+    resp = _pack_response(out, gt=gt_mask, boost_display=(grid_angle is None))
+    resp["meta"] = {
+        "dataset": "Phone_Screen / MSD",
+        "sample_id": item["id"],
+        "split": item["split"],
+        "defect_class": item["defect_class"],
+        "grid_angle": grid_angle,
+    }
     return resp
 
 
