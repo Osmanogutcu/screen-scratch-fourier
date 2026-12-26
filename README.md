@@ -50,23 +50,23 @@ flowchart LR
 | `app/server.py` | FastAPI sunucusu (`/api/health`, `/api/presets`, `/api/analyze`, `/api/demo`, `/api/real_samples`, `/api/real_demo`) |
 | `app/static/` | Duyarlı web arayüzü ve mobil kamera destekli PWA (`manifest.webmanifest`, `sw.js`) |
 
-## Veri Seti
+## Veri Seti ve Kaynak Bağlantısı (URL)
 
-Projede birbirini tamamlayan **gerçek endüstriyel telefon ekranı veri seti** ve **kontrollü sentetik ekran üreteci** birlikte kullanılmıştır:
+Projede internet üzerinden açık erişimli **gerçek endüstriyel telefon ekranı çizik veri seti (*Phone_Screen / MSD*)** ve algoritmik ablasyon deneyleri için çalışma zamanında kodla üretilen **sentetik ekran üreteci (`src/synthetic.py`)** kullanılmıştır:
 
 1. **Gerçek Endüstriyel Telefon Ekranı Çizik Veri Seti (*Phone_Screen / MSD*):**
-   - **Kaynak ve Atıf:** J. Zhang, R. Ding, M. Ban ve T. Guo, *"FDSNeT: An Accurate Real-Time Surface Defect Segmentation Network,"* **IEEE ICASSP**, s. 3803–3807, 2022 (*Mobile Phone Screen Surface Defect Dataset — MSD*). Açık erişimli `512 × 512` kesit arşivi: https://github.com/KLIVIS/SAM-IVD (`Datasets/phone_screen512x512_ade`).
-   - **Özellikler:** Fabrika kalite kontrol hattında karanlık-alan (*dark-field*) endüstriyel kamerayla çekilmiş gerçek cep telefonu ekran camı fotoğrafları (`.jpg`) ve uzmanlarca piksel düzeyinde etiketlenmiş ikili Ground Truth çizik maskeleri (`.png`). Yalnızca Sınıf 2 (*Scratch* / Çizik) içeren, dış kasa yansımasından ve artırılmış kopyalardan arındırılmış **40 gerçek kamera görüntüsü** kullanılmıştır:
-     - **`val` (10 görüntü, `512×512`):** Yalnızca parlak-kutup (`polarity="bright"`) ve medyan-MAD histerezis tabanı kalibrasyonunda kullanılmıştır.
-     - **`test` (20 görüntü, `512×512`):** Kalibrasyonda hiç görülmemiş bağımsız gerçek çizik test kümesi; hem **ham kamera görüntüsü** olarak hem de üzerine `0°` ve `45°` **optik aktif piksel ızgarası + moiré** bindirilerek (`src/real_dataset.py`) değerlendirilmiştir.
-     - **`clean_test` (10 görüntü, `256×256`):** Yalnızca `test` görüntülerinin çizik etiketinden en az 24 px uzak, tamamen kusursuz bölgelerinden yanlış alarm (`PASS / WARN / FAIL`) testi için çıkarılmıştır.
-2. **Kontrollü Sentetik Ekran Veri Seti (`src/synthetic.py`):**
-   - Çok açılı piksel ızgarası (`0°, 12°, 30°, 45°`), sinüzoidal moiré, yerel parlama (*glare*), vinyet, kamera PSF bulanıklığı ve değişen sensör gürültüsü (`σ = 0..20`) altında modül bazlı ablasyon deneyleri için çalışma zamanında saf NumPy ile deterministik olarak üretilir (`512×512`, kübik Bézier çizikleri + kesin piksel Ground Truth). Aşırı uyumu önlemek için ayar yalnız `0..15` tohumlarında, tüm testler `1000+` tohumlarında yapılmıştır.
-
-> **Teslim Paketi Notu (YMH463):** Ders teslim kuralları gereği `230541048_YMH463_Kodlar.zip` arşivi **veri setinin kendisini (`data/real_phone_screen/` görüntü dosyalarını) içermez**. Kodlar, sentetik laboratuvar, fotoğraf yükleme arayüzü ve birim testleri veri seti olmadan doğrudan çalışır. Gerçek MSD veri setini aynı doğrulama/test bölünmesi ve SHA-256 kontrolüyle indirmek için tek komut yeterlidir:
-> ```powershell
-> .\.venv\Scripts\python.exe scripts/download_real_dataset.py
-> ```
+   - **Veri Seti Bağlantısı (Doğrudan URL):** https://github.com/KLIVIS/SAM-IVD/tree/main/Datasets/phone_screen512x512_ade
+   - **Orijinal Makale ve Kaynak Repo:** J. Zhang, R. Ding, M. Ban ve T. Guo, *"FDSNeT: An Accurate Real-Time Surface Defect Segmentation Network,"* **IEEE ICASSP**, s. 3803–3807, 2022 (*Mobile Phone Screen Surface Defect Dataset — MSD*, https://github.com/amanj20/MSD-Dataset / SAM-IVD endüstriyel yüzey kusuru derlemesi).
+   - **Veri Setinin Yapısı ve İçeriği:** Fabrika kalite kontrol hattında karanlık-alan (*dark-field*) endüstriyel kamerayla çekilmiş `512 × 512` piksel çözünürlüklü gerçek cep telefonu ekran camı fotoğrafları (`images/*.jpg`) ve uzmanlarca piksel düzeyinde etiketlenmiş ikili Ground Truth kusur maskelerinden (`annotations/*.png`) oluşmaktadır. Veri setinde 3 kusur sınıfı (1: yağ/kabarcık, **2: çizik / scratch**, 3: leke) yer alır. Bu çalışmada yalnızca **Sınıf 2 (Scratch / Çizik)** etiketli, dış telefon kasası yansımasından ve kopyalardan arındırılmış **40 gerçek kamera görüntüsü** kullanılmıştır:
+     - **`val` (10 adet `512×512` görüntü):** Yalnızca parlak-kutup (`polarity="bright"`) ve medyan-MAD histerezis eşik tabanı kalibrasyonunda kullanılmıştır.
+     - **`test` (20 adet `512×512` görüntü):** Kalibrasyonda hiç kullanılmamış bağımsız gerçek çizik test kümesi; hem **ham kamera görüntüsü** olarak hem de üzerine `0°` ve `45°` **aktif piksel ızgarası + moiré** bindirilerek (`src/real_dataset.py`) değerlendirilmiştir.
+     - **`clean_test` (10 adet `256×256` görüntü):** Yalnızca `test` görüntülerinin çizikten en az 24 px uzak kusursuz bölgelerinden yanlış alarm (`PASS / WARN / FAIL`) testi için çıkarılmıştır.
+   - **Otomatik İndirme:** YMH463 ders teslim kuralları gereği veri seti internetten alındığı için ZIP paketine dahil edilmemiştir. İstenirse yukarıdaki URL'den aynı 40 görüntülük doğrulama/test ayrımını otomatik indirmek için şu komut çalıştırılabilir:
+     ```powershell
+     .\.venv\Scripts\python.exe scripts/download_real_dataset.py
+     ```
+2. **Kontrollü Sentetik Veri Üreteci (`src/synthetic.py` — Kod Tabanlı):**
+   - Harici bir dosya/klasör olmayıp doğrudan `src/synthetic.py` içindeki saf NumPy matematiksel fonksiyonlarıyla çalışma zamanında üretilir (`512×512`, `0°/12°/30°/45°` piksel ızgarası, moiré, parlama, vinyet, PSF ve `σ = 0..20` sensör gürültüsü + kübik Bézier çizikleri). Doğrulama tohumları `0..15`, test tohumları `1000+` olarak ayrılmıştır.
 
 ## Kurulum
 

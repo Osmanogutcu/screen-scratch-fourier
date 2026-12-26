@@ -1,5 +1,5 @@
 """YMH463 ders teslim kurallarina birebir uygun 3 resmi teslim dosyasini uretir:
-  1) 230541048_YMH463_Kodlar.zip  (Kodlar + README.md; veri setinin kendisi ve teslim PDF/PPTX dosyalari HARIC)
+  1) 230541048_YMH463_Kodlar.zip  (YALNIZCA proje kodlari + README.md; veri seti, rapor gorselleri, fontlar ve dokumanlar HARIC)
   2) 230541048_YMH463_Rapor.pdf   (Makale formatinda A4 PDF rapor)
   3) 230541048_YMH463_Sunum.pdf   (5 dakikalik 9 slaytlik sunumun PDF formati - PowerPoint degil!)
 
@@ -7,6 +7,7 @@ Dosyalar hem `teslim/` altina hem de kullanicinin kolayca yukleyebilmesi icin `D
 """
 import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import zipfile
@@ -15,21 +16,27 @@ ROOT = Path(__file__).resolve().parent.parent
 TESLIM_DIR = ROOT / "teslim"
 AUTHOR_PATH = ROOT / "docs" / "yazar_bilgisi.json"
 
-# Kod paketinden HARIC tutulacak klasor/dosya on-ekleri (veri setinin kendisi kesinlikle girmeyecek!)
-EXCLUDED_PREFIXES = (
-    ".git/",
-    ".venv/",
-    "venv/",
-    "__pycache__/",
-    ".pytest_cache/",
-    ".vscode/",
-    ".idea/",
-    "data/real_phone_screen/",
-    "data/raw/",
-    "data/processed/",
-    "teslim/",
+# Kodlar.zip icine YALNIZCA calisan kaynak kodlar ve README.md dahil edilir (beyaz liste):
+ALLOWED_TOP_FILES = {
+    "README.md",
+    "requirements.txt",
+    "requirements-dev.txt",
+    "baslat.bat",
+    "main.py",
+    "benchmark.py",
+    "tune.py",
+    "experiments.py",
+    "experiments_extra.py",
+    "experiments_real.py",
+}
+ALLOWED_DIRS = (
+    "src/",
+    "app/",
+    "tests/",
 )
-EXCLUDED_NAMES = {"Thumbs.db", ".DS_Store"}
+ALLOWED_EXTRA_FILES = {
+    "scripts/download_real_dataset.py",
+}
 
 
 def _export_pptx_to_pdf(pptx_path: Path, pdf_path: Path) -> None:
@@ -45,6 +52,14 @@ def _export_pptx_to_pdf(pptx_path: Path, pdf_path: Path) -> None:
     subprocess.run(["powershell", "-NoProfile", "-Command", ps_script], check=True)
 
 
+def _clean_readme_for_code_zip(readme_text: str) -> str:
+    """Kod ZIP'inde assets/ ve docs/ klasorleri yer almadigi icin kirik gorsel satirlarini temizler."""
+    lines = [ln for ln in readme_text.splitlines() if not re.match(r"^\s*!\[.*\]\((assets|docs)/.*\)\s*$", ln)]
+    text = "\n".join(lines) + "\n"
+    text = re.sub(r"\[docs/([^\]]+)\]\(docs/[^)]+\)", r"`docs/\1` (GitHub deposunda mevcuttur)", text)
+    return text
+
+
 def _build_code_zip(zip_path: Path) -> int:
     count = 0
     with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
@@ -52,17 +67,24 @@ def _build_code_zip(zip_path: Path) -> int:
             if path.is_dir():
                 continue
             rel = path.relative_to(ROOT).as_posix()
-            if path.name in EXCLUDED_NAMES or path.suffix in (".pyc", ".pyo"):
+            if "__pycache__/" in rel or path.suffix in (".pyc", ".pyo"):
                 continue
-            if "__pycache__/" in rel:
+            if path.name in ("Thumbs.db", ".DS_Store"):
                 continue
-            if rel in ("data/raw/.gitkeep", "data/processed/.gitkeep"):
+
+            allowed = (
+                rel in ALLOWED_TOP_FILES
+                or rel in ALLOWED_EXTRA_FILES
+                or any(rel.startswith(d) for d in ALLOWED_DIRS)
+            )
+            if not allowed:
+                continue
+
+            if rel == "README.md":
+                cleaned = _clean_readme_for_code_zip(path.read_text(encoding="utf-8"))
+                zf.writestr("README.md", cleaned.encode("utf-8"))
+            else:
                 zf.write(path, rel)
-                count += 1
-                continue
-            if any(rel.startswith(p) for p in EXCLUDED_PREFIXES):
-                continue
-            zf.write(path, rel)
             count += 1
     return count
 
@@ -93,10 +115,9 @@ def main():
         raise FileNotFoundError("Once scripts.build_pptx calistirilmalidir.")
     _export_pptx_to_pdf(src_pptx, sunum_out)
 
-    # 3) Kodlar ZIP (veri seti HARIC, README.md DAHIL)
+    # 3) Kodlar ZIP (YALNIZCA kod + README.md; veri seti, rapor, sunum ve gorseller HARIC)
     n_files = _build_code_zip(kod_out)
 
-    # Kullanicinin PC'de hemen bulabilmesi icin Downloads klasorune de kopyala
     dl_dir = Path.home() / "Downloads"
     copied_dl = False
     if dl_dir.exists():
@@ -106,7 +127,7 @@ def main():
 
     for f in (kod_out, rapor_out, sunum_out):
         print(f"HAZIR: {f} ({f.stat().st_size / 1024:.1f} KB)")
-    print(f"Kodlar.zip icindeki dosya sayisi: {n_files} (veri seti dahil degil)")
+    print(f"Kodlar.zip icindeki dosya sayisi: {n_files} (yalnizca kod + README.md)")
     if copied_dl:
         print(f"Ayrica İndirilenler klasorune kopyalandi: {dl_dir}")
 
