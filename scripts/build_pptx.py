@@ -87,7 +87,8 @@ def new_slide(prs, eyebrow="", title="", note="", num=""):
     if eyebrow:
         tb = slide.shapes.add_textbox(Inches(0.7), Inches(0.3), Inches(11), Inches(0.32))
         p = tb.text_frame.paragraphs[0]
-        p.text = eyebrow.upper(); p.font.size = Pt(11); p.font.bold = True; p.font.color.rgb = ACCENT
+        p.text = eyebrow.replace("i", "İ").replace("ı", "I").upper()
+        p.font.size = Pt(11); p.font.bold = True; p.font.color.rgb = ACCENT
     if title:
         tb = slide.shapes.add_textbox(Inches(0.7), Inches(0.6), Inches(11.9), Inches(0.75))
         tb.text_frame.word_wrap = True
@@ -190,7 +191,7 @@ def main():
         f"Merhaba hocam, ben {ad_soyad}. Ekran fotoğraflarındaki çizikleri piksel ızgarasından Fourier alanında ayıran, "
         "tamamen saf NumPy ile geliştirdiğim ve hem sentetik hem gerçek endüstriyel telefon ekranı veri setinde doğruladığım projeyi anlatacağım."))
     tb = s1.shapes.add_textbox(Inches(0.9), Inches(1.4), Inches(11.5), Inches(0.4))
-    p = tb.text_frame.paragraphs[0]; p.text = "GÖRÜNTÜ İŞLEME VE SİNYAL ANALİZİ PROJESİ"
+    p = tb.text_frame.paragraphs[0]; p.text = "YMH463 • SAYISAL GÖRÜNTÜ İŞLEME YÖNTEMLERİ PROJESİ"
     p.font.size = Pt(13); p.font.bold = True; p.font.color.rgb = ACCENT
     tb = s1.shapes.add_textbox(Inches(0.9), Inches(1.9), Inches(11.6), Inches(1.9))
     tf = tb.text_frame; tf.word_wrap = True
