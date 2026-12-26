@@ -279,16 +279,18 @@ def demo(
     return resp
 
 
-def _load_real_manifest() -> dict:
+def _load_real_manifest() -> dict | None:
     mpath = REAL_DATA_DIR / "manifest.json"
     if not mpath.exists():
-        raise HTTPException(status_code=404, detail="Gercek veri seti bulunamadi (data/real_phone_screen/manifest.json).")
+        return None
     return json.loads(mpath.read_text(encoding="utf-8"))
 
 
 @app.get("/api/real_samples")
 def real_samples():
     manifest = _load_real_manifest()
+    if manifest is None:
+        return {"available": False, "dataset_name": "Phone_Screen / MSD", "items": []}
     items = [
         {
             "id": it["id"],
@@ -300,6 +302,7 @@ def real_samples():
         if it["split"] in ("test", "clean_test")
     ]
     return {
+        "available": True,
         "dataset_name": manifest["dataset_name"],
         "citation": manifest["primary_citation"],
         "items": items,
@@ -319,6 +322,11 @@ def real_demo(
     if preset not in PRESETS:
         raise HTTPException(status_code=400, detail=f"Gecersiz preset: {preset}")
     manifest = _load_real_manifest()
+    if manifest is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Gercek veri seti kod paketine dahil degildir. Indirmek icin: python scripts/download_real_dataset.py",
+        )
     by_id = {it["id"]: it for it in manifest["items"]}
     if sample_id not in by_id:
         raise HTTPException(status_code=404, detail=f"Bilinmeyen gercek numune: {sample_id}")

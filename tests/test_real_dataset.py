@@ -7,6 +7,7 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 import numpy as np
 from PIL import Image
+import pytest
 
 from app.server import app
 from src.evaluator import analyze_damage, classify_quality, compute_tolerance_metrics
@@ -15,12 +16,14 @@ from src.real_dataset import add_optical_subpixel_grid
 
 ROOT = Path(__file__).resolve().parent.parent
 REAL_DIR = ROOT / "data" / "real_phone_screen"
+HAS_REAL_DATASET = (REAL_DIR / "manifest.json").exists()
+SKIP_REASON = "Gercek veri seti kod paketine dahil degildir (scripts/download_real_dataset.py ile indirilir)."
 client = TestClient(app)
 
 
+@pytest.mark.skipif(not HAS_REAL_DATASET, reason=SKIP_REASON)
 def test_real_dataset_manifest_and_split_hygiene():
     manifest_path = REAL_DIR / "manifest.json"
-    assert manifest_path.exists(), "data/real_phone_screen/manifest.json eksik"
     m = json.loads(manifest_path.read_text(encoding="utf-8"))
     items = m["items"]
     val_items = [x for x in items if x["split"] == "val"]
@@ -31,12 +34,10 @@ def test_real_dataset_manifest_and_split_hygiene():
     assert len(test_items) == 20
     assert len(clean_items) == 10
 
-    # clean_test bloklari hicbir val kaynak goruntusunden turetilmemis olmalidir (sifir veri sizintisi)
     val_sources = {x["source_id"] for x in val_items}
     clean_sources = {x["source_id"] for x in clean_items}
     assert val_sources.isdisjoint(clean_sources)
 
-    # Tum dosyalar mevcut ve SHA-256 ozetleri dogru olmalidir
     for it in items:
         img_p = REAL_DIR / it["image"]
         msk_p = REAL_DIR / it["mask"]
@@ -44,6 +45,7 @@ def test_real_dataset_manifest_and_split_hygiene():
         assert hashlib.sha256(img_p.read_bytes()).hexdigest() == it["sha256_image"]
 
 
+@pytest.mark.skipif(not HAS_REAL_DATASET, reason=SKIP_REASON)
 def test_real_scratch_auto_polarity_and_clean_pass():
     im = np.asarray(Image.open(REAL_DIR / "images" / "real_11_11842.jpg").convert("L"))
     gt = (np.asarray(Image.open(REAL_DIR / "masks" / "real_11_11842.png")) > 0).astype(np.uint8) * 255
@@ -59,6 +61,7 @@ def test_real_scratch_auto_polarity_and_clean_pass():
     assert status == "PASS"
 
 
+@pytest.mark.skipif(not HAS_REAL_DATASET, reason=SKIP_REASON)
 def test_fourier_notch_recovers_gridded_real_phone_screen():
     im = np.asarray(Image.open(REAL_DIR / "images" / "real_18_12468.jpg").convert("L"))
     gt = (np.asarray(Image.open(REAL_DIR / "masks" / "real_18_12468.png")) > 0).astype(np.uint8) * 255
@@ -76,11 +79,15 @@ def test_real_api_endpoints():
     r_list = client.get("/api/real_samples")
     assert r_list.status_code == 200
     body = r_list.json()
-    assert len(body["items"]) == 30
-
-    r_demo = client.post("/api/real_demo", data={"sample_id": "real_11_11842", "preset": "hybrid", "grid_angle": 45})
-    assert r_demo.status_code == 200
-    d = r_demo.json()
-    assert d["meta"]["dataset"] == "Phone_Screen / MSD"
-    assert "Tol_F1_5px" in d["metrics"]
-    assert "ground_truth" in d["images"]
+    if HAS_REAL_DATASET:
+        assert body["available"] is True
+        assert len(body["items"]) == 30
+        r_demo = client.post("/api/real_demo", data={"sample_id": "real_11_11842", "preset": "hybrid", "grid_angle": 45})
+        assert r_demo.status_code == 200
+        d = r_demo.json()
+        assert d["meta"]["dataset"] == "Phone_Screen / MSD"
+        assert "Tol_F1_5px" in d["metrics"]
+        assert "ground_truth" in d["images"]
+    else:
+        assert body["available"] is False
+        assert body["items"] == []

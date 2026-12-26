@@ -168,6 +168,11 @@ async function loadRealSamples() {
     const res = await fetch("/api/real_samples");
     if (!res.ok) return;
     const data = await res.json();
+    if (data.available === false || !(data.items || []).length) {
+      realSelect.innerHTML = `<option value="">Veri seti indirilmedi (python scripts/download_real_dataset.py)</option>`;
+      if (realDemoBtn) realDemoBtn.disabled = true;
+      return;
+    }
     realSelect.innerHTML = (data.items || []).map((it) => {
       const desc = it.defect_class === "scratch"
         ? `Gerçek ekran çiziği (${it.gt_pixels} px GT)`

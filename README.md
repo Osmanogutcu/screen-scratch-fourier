@@ -50,6 +50,24 @@ flowchart LR
 | `app/server.py` | FastAPI sunucusu (`/api/health`, `/api/presets`, `/api/analyze`, `/api/demo`, `/api/real_samples`, `/api/real_demo`) |
 | `app/static/` | Duyarlı web arayüzü ve mobil kamera destekli PWA (`manifest.webmanifest`, `sw.js`) |
 
+## Veri Seti
+
+Projede birbirini tamamlayan **gerçek endüstriyel telefon ekranı veri seti** ve **kontrollü sentetik ekran üreteci** birlikte kullanılmıştır:
+
+1. **Gerçek Endüstriyel Telefon Ekranı Çizik Veri Seti (*Phone_Screen / MSD*):**
+   - **Kaynak ve Atıf:** J. Zhang, R. Ding, M. Ban ve T. Guo, *"FDSNeT: An Accurate Real-Time Surface Defect Segmentation Network,"* **IEEE ICASSP**, s. 3803–3807, 2022 (*Mobile Phone Screen Surface Defect Dataset — MSD*). Açık erişimli `512 × 512` kesit arşivi: https://github.com/KLIVIS/SAM-IVD (`Datasets/phone_screen512x512_ade`).
+   - **Özellikler:** Fabrika kalite kontrol hattında karanlık-alan (*dark-field*) endüstriyel kamerayla çekilmiş gerçek cep telefonu ekran camı fotoğrafları (`.jpg`) ve uzmanlarca piksel düzeyinde etiketlenmiş ikili Ground Truth çizik maskeleri (`.png`). Yalnızca Sınıf 2 (*Scratch* / Çizik) içeren, dış kasa yansımasından ve artırılmış kopyalardan arındırılmış **40 gerçek kamera görüntüsü** kullanılmıştır:
+     - **`val` (10 görüntü, `512×512`):** Yalnızca parlak-kutup (`polarity="bright"`) ve medyan-MAD histerezis tabanı kalibrasyonunda kullanılmıştır.
+     - **`test` (20 görüntü, `512×512`):** Kalibrasyonda hiç görülmemiş bağımsız gerçek çizik test kümesi; hem **ham kamera görüntüsü** olarak hem de üzerine `0°` ve `45°` **optik aktif piksel ızgarası + moiré** bindirilerek (`src/real_dataset.py`) değerlendirilmiştir.
+     - **`clean_test` (10 görüntü, `256×256`):** Yalnızca `test` görüntülerinin çizik etiketinden en az 24 px uzak, tamamen kusursuz bölgelerinden yanlış alarm (`PASS / WARN / FAIL`) testi için çıkarılmıştır.
+2. **Kontrollü Sentetik Ekran Veri Seti (`src/synthetic.py`):**
+   - Çok açılı piksel ızgarası (`0°, 12°, 30°, 45°`), sinüzoidal moiré, yerel parlama (*glare*), vinyet, kamera PSF bulanıklığı ve değişen sensör gürültüsü (`σ = 0..20`) altında modül bazlı ablasyon deneyleri için çalışma zamanında saf NumPy ile deterministik olarak üretilir (`512×512`, kübik Bézier çizikleri + kesin piksel Ground Truth). Aşırı uyumu önlemek için ayar yalnız `0..15` tohumlarında, tüm testler `1000+` tohumlarında yapılmıştır.
+
+> **Teslim Paketi Notu (YMH463):** Ders teslim kuralları gereği `230541048_YMH463_Kodlar.zip` arşivi **veri setinin kendisini (`data/real_phone_screen/` görüntü dosyalarını) içermez**. Kodlar, sentetik laboratuvar, fotoğraf yükleme arayüzü ve birim testleri veri seti olmadan doğrudan çalışır. Gerçek MSD veri setini aynı doğrulama/test bölünmesi ve SHA-256 kontrolüyle indirmek için tek komut yeterlidir:
+> ```powershell
+> .\.venv\Scripts\python.exe scripts/download_real_dataset.py
+> ```
+
 ## Kurulum
 
 **Gereksinim:** Python **≥ 3.10**
