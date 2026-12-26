@@ -151,6 +151,8 @@ def build_html(R: dict) -> str:
     bad12 = R["fp_blowup"][12.0]
     fa, ev, vm, fb, tau = extra["false_alarm"], extra["scratched_evidence"], extra["validation_margin"], extra["fft"], extra["tau"]
     sc = extra["scratch_count"]
+    gp = extra["parallel_scratches"]
+    gp_b, gp_o = gp["between_grid"], gp["on_grid"]
     cpu = env["cpu"].replace("(R)", "").replace("Processor ", "").replace("  ", " ").strip()
     env["cpu_short"] = cpu
     env_txt = (f"{cpu} işlemci ({env['cores']} çekirdek), {env['ram_gb']} GB bellek, {env['os'].split('-with')[0]}, "
@@ -749,6 +751,16 @@ def build_html(R: dict) -> str:
 </table>
 
 <p>
+  <strong>Izgara eksenlerine tam paralel (0° / 90°) çizikler.</strong> Tüm frekans eksenini sıfırlayan kaba eksen-durduran
+  filtrelerin aksine noktasal Gauss çentiği (<i>d</i><sub>0</sub> = 4.0) yalnızca ayrık ızgara harmoniklerini bastırır; sonlu
+  uzunluktaki tekil bir doğrusal çiziğin harmonikler arasındaki sürekli spektrumu korunur. Bunu nicel olarak doğrulamak için 0°
+  düz ızgaralı {gp_b['n_seeds']} ayrı test tohumunda (1000+) yalnızca 0° yatay ve 90° dikey doğrusal çizikler üretilmiştir:
+  çizikler ızgara hatlarının arasındayken Tol-F1 <strong>{gp_b['Tol_F1']:.3f}</strong> (kesin IoU {gp_b['IoU']:.3f}), doğrudan
+  ızgara çizgilerinin tam üzerine oturtulduğunda dahi <strong>{gp_o['Tol_F1']:.3f}</strong> (kesin IoU {gp_o['IoU']:.3f}) olarak
+  ölçülmüştür.
+</p>
+
+<p>
   Şekil 6’da saf NumPy adımlarının süre dağılımı verilmiştir (toplam {tot/1000:.2f} s / 512×512; Tablo 3’teki hibrit süresiyle aynı
   koşudan): açık Cooley–Tukey FFT + notch {tm['fourier']:.0f} ms ({tm['fourier']/tot*100:.1f}%) sürmekte, en büyük payı çok ölçekli Gabor + Sato
   ({tm['enhance']/tot*100:.1f}%) almaktadır. Açık FFT, <code>np.fft</code> ile {fb[0]['shape'][0]}×{fb[0]['shape'][1]} boyutunda {fb[0]['rel_err']:.1e}, {fb[1]['shape'][0]}×{fb[1]['shape'][1]}
@@ -834,10 +846,10 @@ def build_html(R: dict) -> str:
   oluşmaktadır; aktif piksel ızgarası testi bu gerçek çizik görüntülerine optik alt-piksel emisyon ağı bindirilerek yapılmıştır,
   OLED/LCD ekran açıkken el tipi telefon kamerasıyla çekilmiş etiketli bir saha veri seti gelecek çalışmadır. (ii) Varsayılan
   koyu-çizik modunda salt Otsu eşiği 1–2 çizikli görüntülerde hassastır (Tablo 7); gerçek veri modunda eklenen medyan-MAD tabanı
-  bu sorunu büyük ölçüde çözmektedir. (iii) Kanıt kapısı yalnızca σ̂<sub>n</sub> ≤ 7.5 için etkindir ve ızgaraya tam paralel
-  çizikler spektral olarak ızgara tepeleriyle çakışabilir. (iv) İnsan poligon etiketleri 1–2 px çizik merkezinden daha geniş
+  bu sorunu büyük ölçüde çözmektedir. (iii) Kanıt kapısı yalnızca σ̂<sub>n</sub> ≤ 7.5 için etkindir; çok yüksek sensör
+  gürültüsünde (σ<sub>n</sub> = 20) tüm yöntemlerin başarımı düşmektedir. (iv) İnsan poligon etiketleri 1–2 px çizik merkezinden daha geniş
   olduğundan gerçek veride kesin piksel IoU’su ({rh['IoU'][0]:.3f}) toleranslı F1’den ({rh['Tol_F1_5px'][0]:.3f}) düşüktür.
-  (v) Saf NumPy uygulaması C/C++ tabanlı optimize kütüphanelere göre yavaştır (~{h['time_s'][0]:.1f} s / 512×512) ve 12° sentetik
+  (v) Saf NumPy uygulaması C/C++ tabanlı optimize kütüphanelere göre yavaştır (~{tot/1000:.1f} s / 512×512) ve 12° sentetik
   ızgarada {len(bad12['bad_seeds'])}/{bad12['n']} numunede yanlış pozitif taşması gözlenmiştir.
 </p>
 

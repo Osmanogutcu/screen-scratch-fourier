@@ -27,7 +27,7 @@ def main():
     oldo, nothin, leg = _ab(exp, "− Eski"), _ab(exp, "− Yoğunluk"), _ab(exp, "İlk")
     sig, nc = exp["noise_sigmas"], exp["noise_curve"]
     nz = lambda name, s: nc[name]["mean"][sig.index(float(s))]
-    fa, fb, sc = ex["false_alarm"], ex["fft"], ex["scratch_count"]
+    fa, fb, sc, gp = ex["false_alarm"], ex["fft"], ex["scratch_count"], ex["parallel_scratches"]
     bad12 = R["fp_blowup"][12.0]
     tm, tot = exp["timing_ms"], exp["timing_total_ms"]
     cpu = env["cpu"].replace("(R)", "").replace("Processor ", "").replace("  ", " ").strip()
@@ -93,7 +93,8 @@ Sabit hibrit hat σ=10'da {nz('Hybrid (sabit)', 10):.3f}'e çöker; gürültüye
 ### Çiziksiz görüntüler ve çizik sayısı
 
 - Çizik-kanıtı kapısı (τ = {ex['tau']:.0f}, yalnız σ̂ ≤ 7.5): çiziksiz {fa['n']} test numunesinin {fa['gate_on']['PASS']}'si PASS (kapı olmadan {fa['gate_off']['FAIL']}'si FAIL).
-- **Sınırlama:** Yöntem görüntü başına ≥ 4 çizik için kalibredir. Tol-F1: 1 çizik {sc[0]['Tol_F1']:.2f}, 2 çizik {sc[1]['Tol_F1']:.2f}, 4+ çizik {min(r['Tol_F1'] for r in sc[2:]):.2f}–{max(r['Tol_F1'] for r in sc[2:]):.2f}.
+- **Izgaraya tam paralel (0°/90°) çizikler ({gp['between_grid']['n_seeds']} test tohumu):** Noktasal Gaussian Notch sayesinde ızgara arası paralel çiziklerde **Tol-F1 = {gp['between_grid']['Tol_F1']:.3f}** (IoU {gp['between_grid']['IoU']:.3f}), doğrudan ızgara çizgisiyle tam üst üste binen paralel çiziklerde dahi **Tol-F1 = {gp['on_grid']['Tol_F1']:.3f}** (IoU {gp['on_grid']['IoU']:.3f}) korunur.
+- **Sınırlama:** Varsayılan Otsu modu görüntü başına ≥ 4 çizik için kalibredir. Tol-F1: 1 çizik {sc[0]['Tol_F1']:.2f}, 2 çizik {sc[1]['Tol_F1']:.2f}, 4+ çizik {min(r['Tol_F1'] for r in sc[2:]):.2f}–{max(r['Tol_F1'] for r in sc[2:]):.2f} (gerçek veri modunda medyan-MAD tabanı bunu çözer).
 
 | Toplam çizik (belirgin+silik) | Tol-Kesinlik | Tol-Duyarlılık | Tol-F1 |
 |---|---|---|---|
@@ -157,9 +158,10 @@ Açık FFT, `np.fft`'ye göre bağıl hata {fb[0]['rel_err']:.1e} (512²) / {fb[
     lim = ("## 6. Sınırlamalar ve Gelecek Çalışmalar\n\n"
            f"- Sistem hem kontrollü sentetik hem de gerçek endüstriyel karanlık-alan telefon ekranı veri setinde (*Phone_Screen / MSD*, 40 görüntü: Tol-F1₅ = **{rh['Tol_F1_5px'][0]:.3f}**, kusursuz bloklarda 0/{rc['n']} FAIL [{rc['adapted_on']['PASS']} PASS, {rc['adapted_on']['WARN']} WARN]) doğrulanmıştır; açık OLED/LCD ekranda el tipi telefon kamerasıyla çekilmiş etiketli saha veri seti gelecek çalışmadır.\n"
            "- Varsayılan koyu-çizik modunda salt Otsu eşiği 1–2 çizikli görüntülerde hassastır; gerçek veri modunda eklenen medyan-MAD histerezis tabanı bu sorunu çözmektedir.\n"
-           "- Çizik-kanıtı kapısı yalnız σ̂ ≤ 7.5 için geçerlidir; ızgaraya tam paralel çizikler spektral tepelerle çakışabilir.\n"
+           "- Çizik-kanıtı kapısı yalnız σ̂ ≤ 7.5 için geçerlidir; ızgaraya tam paralel (0°/90°) çiziklerde dahi noktasal Gaussian Notch sayesinde Tol-F1 "
+           f"**{gp['between_grid']['Tol_F1']:.3f}–{gp['on_grid']['Tol_F1']:.3f}** korunmaktadır.\n"
            "- 12° sentetik ızgarada bazı numunelerde yanlış pozitif taşması gözlenmiştir.\n"
-           "- Saf NumPy uygulaması şeffaflık odaklıdır ve C/C++ kütüphanelerinden yavaştır (~4.2 s / 512×512).\n\n---\n\n")
+           f"- Saf NumPy uygulaması şeffaflık odaklıdır ve C/C++ kütüphanelerinden yavaştır (~{tot/1000:.1f} s / 512×512).\n\n---\n\n")
     s = s[:i] + lim + s[j:]
     s = s.replace("| 24/24 eşdeğerlik, kara-kutu koruması ve API testi |", f"| {nt} test: eşdeğerlik, kara-kutu/src-yalnız-NumPy koruması, kanıt kapısı, API |")
     s = s.replace("`tests/test_npfft_reference.py`, `test_npimg_reference.py`, `test_no_blackbox.py`, `test_api.py`", "`tests/test_*.py` (reference, no_blackbox, evidence_gate, api, noise)")

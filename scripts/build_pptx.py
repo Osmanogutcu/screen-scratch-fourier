@@ -165,7 +165,7 @@ def main():
     fixed10, adapt10 = nc["Hybrid (sabit)"]["mean"][i10], nc["Hybrid (uyarlamalı)"]["mean"][i10]
     tm, tot = exp["timing_ms"], exp["timing_total_ms"]
     ex, env, pf = R["extra"], R["env"], R["paired"]["Tol_F1"]
-    fa, fb = ex["false_alarm"], ex["fft"]
+    fa, fb, gp = ex["false_alarm"], ex["fft"], ex["parallel_scratches"]
     cpu = env["cpu"].replace("(R)", "").replace("Processor ", "").replace("  ", " ").strip()
     noSato = next(x for x in exp["ablation"] if x["variant"].startswith("− Sato"))
     t_h = h["time_s"][0]
@@ -327,11 +327,11 @@ def main():
         "PASS / WARN / FAIL kararı, toplu analiz (CSV), PDF rapor.",
         "Mobil PWA: canlı kamera vizörü + ekran kırpma (ROI).",
     ], border=ACCENT)
-    add_card(s8, 6.95, 1.55, 5.7, 5.25, "Sınırlamalar ve gelecek çalışma", [
-        "Gerçek MSD veri seti karanlık-alan çekimdir; açık ekran el kamerası seti planlı.",
-        "İnsan poligon etiketleri 3–8 px geniş olduğu için kesin IoU toleranslı F1'den düşüktür.",
-        "Izgaraya tam paralel çizikler spektral tepelerle çakışabilir.",
-        "Saf NumPy çekirdek eğitim/şeffaflık amaçlıdır (~4.2 s / görüntü).",
+    add_card(s8, 6.95, 1.55, 5.7, 5.25, "Kapsam, sınırlar ve gelecek çalışma", [
+        f"Paralel (0°/90°) çizik testi: noktasal Notch ile Tol-F1 {gp['between_grid']['Tol_F1']:.3f}–{gp['on_grid']['Tol_F1']:.3f} korunur.",
+        "İnsan poligon etiketleri 3–8 px geniş olduğu için gerçek veride kesin IoU düşüktür.",
+        "Gerçek MSD karanlık-alan çekimdir; açık OLED/LCD el kamerası veri seti gelecek çalışmadır.",
+        f"Saf NumPy çekirdek şeffaflık amaçlıdır (~{tot/1000:.1f} s / görüntü; C++/GPU hızlandırma planlı).",
         "Dinlediğiniz için teşekkürler. Sorular?",
     ], border=GOOD)
 

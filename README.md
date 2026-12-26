@@ -208,7 +208,8 @@ Sabit hibrit hat σ=10'da 0.347'e çöker; gürültüye uyarlamalı sürüm (σ�
 ### Çiziksiz görüntüler ve çizik sayısı
 
 - Çizik-kanıtı kapısı (τ = 20, yalnız σ̂ ≤ 7.5): çiziksiz 16 test numunesinin 16'si PASS (kapı olmadan 16'si FAIL).
-- **Sınırlama:** Yöntem görüntü başına ≥ 4 çizik için kalibredir. Tol-F1: 1 çizik 0.01, 2 çizik 0.51, 4+ çizik 0.97–0.99.
+- **Izgaraya tam paralel (0°/90°) çizikler (10 test tohumu):** Noktasal Gaussian Notch sayesinde ızgara arası paralel çiziklerde **Tol-F1 = 0.872** (IoU 0.623), doğrudan ızgara çizgisiyle tam üst üste binen paralel çiziklerde dahi **Tol-F1 = 0.890** (IoU 0.631) korunur.
+- **Sınırlama:** Varsayılan Otsu modu görüntü başına ≥ 4 çizik için kalibredir. Tol-F1: 1 çizik 0.01, 2 çizik 0.51, 4+ çizik 0.97–0.99 (gerçek veri modunda medyan-MAD tabanı bunu çözer).
 
 | Toplam çizik (belirgin+silik) | Tol-Kesinlik | Tol-Duyarlılık | Tol-F1 |
 |---|---|---|---|
@@ -248,4 +249,4 @@ Açık FFT, `np.fft`'ye göre bağıl hata 9.3e-16 (512²) / 2.2e-15 (1080×1920
 
 - Sentetik parametreler yalnızca doğrulama tohumlarında (`0..15`), gerçek veri kalibrasyonu ise yalnızca `split="val"` (10 görüntü) üzerinde yapılmış; tüm skorlar hiç dokunulmamış `1000+` tohumları ve `split="test"` / `split="clean_test"` (30 gerçek kamera görüntüsü) üzerinde raporlanmıştır.
 - Varsayılan koyu-çizik modunda salt Otsu eşiği ≥ 4 çizik için kalibredir; gerçek veri (`polarity="bright"` / `"auto"`) modundaki medyan-MAD histerezis tabanı 1–2 çizikli gerçek fabrika görüntülerinde de kararlı çalışır.
-- Kanıt kapısı yalnız σ̂ ≤ 7.5 için etkindir; ızgaraya paralel çizikler spektral tepelerle çakışabilir.
+- Kanıt kapısı yalnız σ̂ ≤ 7.5 için etkindir; ızgaraya tam paralel (0°/90°) çiziklerde dahi noktasal Gaussian Notch sayesinde `0.872–0.891` Tol-F1 korunur.

@@ -117,5 +117,23 @@
       "Tol_Precision": 0.9956375,
       "Tol_Recall": 0.96465
     }
-  ]
+  ],
+  "parallel_scratches": {
+    "between_grid": {
+      "n_seeds": 10,
+      "Tol_F1": 0.8724,
+      "Tol_F1_std": 0.294,
+      "Tol_Precision": 0.8612,
+      "Tol_Recall": 0.8885,
+      "IoU": 0.6226
+    },
+    "on_grid": {
+      "n_seeds": 10,
+      "Tol_F1": 0.8905,
+      "Tol_F1_std": 0.2972,
+      "Tol_Precision": 0.889,
+      "Tol_Recall": 0.8926,
+      "IoU": 0.6313
+    }
+  }
 }

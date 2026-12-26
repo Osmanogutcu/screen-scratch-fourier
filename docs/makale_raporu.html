@@ -555,6 +555,16 @@
 </table>
 
 <p>
+  <strong>Izgara eksenlerine tam paralel (0° / 90°) çizikler.</strong> Tüm frekans eksenini sıfırlayan kaba eksen-durduran
+  filtrelerin aksine noktasal Gauss çentiği (<i>d</i><sub>0</sub> = 4.0) yalnızca ayrık ızgara harmoniklerini bastırır; sonlu
+  uzunluktaki tekil bir doğrusal çiziğin harmonikler arasındaki sürekli spektrumu korunur. Bunu nicel olarak doğrulamak için 0°
+  düz ızgaralı 10 ayrı test tohumunda (1000+) yalnızca 0° yatay ve 90° dikey doğrusal çizikler üretilmiştir:
+  çizikler ızgara hatlarının arasındayken Tol-F1 <strong>0.872</strong> (kesin IoU 0.623), doğrudan
+  ızgara çizgilerinin tam üzerine oturtulduğunda dahi <strong>0.890</strong> (kesin IoU 0.631) olarak
+  ölçülmüştür.
+</p>
+
+<p>
   Şekil 6’da saf NumPy adımlarının süre dağılımı verilmiştir (toplam 3.02 s / 512×512; Tablo 3’teki hibrit süresiyle aynı
   koşudan): açık Cooley–Tukey FFT + notch 286 ms (9.5%) sürmekte, en büyük payı çok ölçekli Gabor + Sato
   (40.9%) almaktadır. Açık FFT, <code>np.fft</code> ile 512×512 boyutunda 9.3e-16, 1080×1920
@@ -640,8 +650,8 @@
   oluşmaktadır; aktif piksel ızgarası testi bu gerçek çizik görüntülerine optik alt-piksel emisyon ağı bindirilerek yapılmıştır,
   OLED/LCD ekran açıkken el tipi telefon kamerasıyla çekilmiş etiketli bir saha veri seti gelecek çalışmadır. (ii) Varsayılan
   koyu-çizik modunda salt Otsu eşiği 1–2 çizikli görüntülerde hassastır (Tablo 7); gerçek veri modunda eklenen medyan-MAD tabanı
-  bu sorunu büyük ölçüde çözmektedir. (iii) Kanıt kapısı yalnızca σ̂<sub>n</sub> ≤ 7.5 için etkindir ve ızgaraya tam paralel
-  çizikler spektral olarak ızgara tepeleriyle çakışabilir. (iv) İnsan poligon etiketleri 1–2 px çizik merkezinden daha geniş
+  bu sorunu büyük ölçüde çözmektedir. (iii) Kanıt kapısı yalnızca σ̂<sub>n</sub> ≤ 7.5 için etkindir; çok yüksek sensör
+  gürültüsünde (σ<sub>n</sub> = 20) tüm yöntemlerin başarımı düşmektedir. (iv) İnsan poligon etiketleri 1–2 px çizik merkezinden daha geniş
   olduğundan gerçek veride kesin piksel IoU’su (0.322) toleranslı F1’den (0.885) düşüktür.
   (v) Saf NumPy uygulaması C/C++ tabanlı optimize kütüphanelere göre yavaştır (~3.0 s / 512×512) ve 12° sentetik
   ızgarada 2/10 numunede yanlış pozitif taşması gözlenmiştir.

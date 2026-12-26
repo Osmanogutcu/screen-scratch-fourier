@@ -13,8 +13,8 @@ from dataclasses import replace
 
 import numpy as np
 
-from src import npfft
-from src.evaluator import analyze_damage, classify_quality, compute_tolerance_metrics
+from src import npfft, npimg
+from src.evaluator import analyze_damage, classify_quality, compute_academic_metrics, compute_tolerance_metrics
 from src.pipeline import PRESETS, run_pipeline
 from src.synthetic import generate_screen_sample
 
@@ -96,6 +96,72 @@ def scratch_count_sweep(seeds, configs=((1, 0), (2, 0), (3, 1), (5, 2), (8, 3)))
     return rows
 
 
+def grid_parallel_scratches(seeds=range(1000, 1010), grid_step: int = 16):
+    """Izgara eksenlerine tam paralel (0° yatay ve 90° dikey) dogrusal cizik deneyi.
+
+    Iki uc senaryo ayri ayri olculur:
+      - between_grid: 0°/90° paralel cizikler izgara hatlarinin arasinda (16k + 8)
+      - on_grid:      0°/90° paralel cizikler dogrudan izgara cizgilerinin tam ustunde (16k)
+    Noktasal Gaussian Notch (d0=4) tum frekans eksenini degil yalniz ayrik harmonik tepeleri
+    bastirdigi icin tekil paralel ciziklerin ne olcude korundugunu nicel olarak gosterir.
+    """
+    out = {}
+    for mode, offset in (("between_grid", grid_step // 2), ("on_grid", 0)):
+        tol_f1, tol_p, tol_r, iou_l = [], [], [], []
+        for s in seeds:
+            rng = np.random.default_rng(s)
+            # Izgarali, parlamali, moire'li temiz arka plan (bulaniklik ve gurultu ciziklerden sonra eklenir)
+            base_img, _, _ = generate_screen_sample(
+                seed=s, grid_angle=0.0, n_scratches=0, n_faint=0, blur_sigma=0.0, noise_sigma=0.0
+            )
+            canvas = base_img.astype(np.float32)
+            depth = np.zeros((512, 512), dtype=np.uint8)
+            gt = np.zeros((512, 512), dtype=np.uint8)
+
+            # 5 adet 0° (yatay) veya 90° (dikey) tam paralel dogrusal cizik
+            used_idx = rng.choice(np.arange(3, 29), size=5, replace=False)
+            for idx_i, k_line in enumerate(used_idx):
+                coord = int(k_line * grid_step + offset)
+                start = int(rng.integers(35, 180))
+                length = int(rng.integers(140, 290))
+                end = min(476, start + length)
+                thick = int(rng.choice([1, 2, 2, 3]))
+                contrast = int(rng.integers(35, 50) if idx_i >= 4 else rng.integers(55, 95))
+                if idx_i % 2 == 0:  # yatay (0°) -> p=(x, y)
+                    p, q = (start, coord), (end, coord)
+                else:               # dikey (90°) -> p=(x, y)
+                    p, q = (coord, start), (coord, end)
+                layer = np.zeros_like(depth)
+                npimg.draw_line(layer, p, q, contrast, thick, antialias=True)
+                npimg.draw_line(gt, p, q, 255, thick, antialias=False)
+                np.maximum(depth, layer, out=depth)
+
+            sample = canvas - depth.astype(np.float32)
+            sample = npimg.gaussian_blur(sample, 0.6, mode="symmetric").astype(np.float32)
+            sigma_n = float(rng.uniform(2.0, 6.0))
+            sample += rng.normal(0.0, sigma_n, sample.shape).astype(np.float32)
+            img_u8 = np.clip(sample, 0, 255).astype(np.uint8)
+
+            pred = run_pipeline(img_u8, PRESETS["hybrid"])["mask"]
+            tm = compute_tolerance_metrics(pred, gt, tol=2.0)
+            am = compute_academic_metrics(pred, gt)
+            tol_f1.append(tm["Tol_F1"])
+            tol_p.append(tm["Tol_Precision"])
+            tol_r.append(tm["Tol_Recall"])
+            iou_l.append(am["IoU"])
+
+        out[mode] = {
+            "n_seeds": len(list(seeds)),
+            "Tol_F1": round(float(np.mean(tol_f1)), 4),
+            "Tol_F1_std": round(float(np.std(tol_f1)), 4),
+            "Tol_Precision": round(float(np.mean(tol_p)), 4),
+            "Tol_Recall": round(float(np.mean(tol_r)), 4),
+            "IoU": round(float(np.mean(iou_l)), 4),
+        }
+        print(f"  paralel ({mode}): Tol_F1={out[mode]['Tol_F1']:.3f} ± {out[mode]['Tol_F1_std']:.3f} (IoU={out[mode]['IoU']:.3f})", flush=True)
+    return out
+
+
 def main():
     print("=== CIZIKSIZ GORUNTU ===", flush=True)
     fa = false_alarm(list(range(1000, 1016)))
@@ -107,10 +173,13 @@ def main():
     fb = fft_benchmark()
     print("=== CIZIK SAYISI DUYARLILIGI ===", flush=True)
     sw = scratch_count_sweep(list(range(1000, 1008)))
+    print("=== IZGARAYA PARALEL CIZIKLER ===", flush=True)
+    gp = grid_parallel_scratches(list(range(1000, 1010)))
     os.makedirs("data/processed", exist_ok=True)
     with open("data/processed/extra_summary.json", "w", encoding="utf-8") as f:
         json.dump({"tau": PRESETS["hybrid"].min_evidence_contrast, "false_alarm": fa,
-                   "scratched_evidence": ev, "validation_margin": vm, "fft": fb, "scratch_count": sw}, f, indent=2, ensure_ascii=False)
+                   "scratched_evidence": ev, "validation_margin": vm, "fft": fb,
+                   "scratch_count": sw, "parallel_scratches": gp}, f, indent=2, ensure_ascii=False)
     print("Kaydedildi: data/processed/extra_summary.json")
 
 
